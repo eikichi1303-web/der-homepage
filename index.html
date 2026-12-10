@@ -40,7 +40,7 @@
   /* ---------- header ---------- */
   header{
     position:sticky;top:0;z-index:50;
-    background:rgba(251,247,239,.94);
+    background:#FBF7EF;
     border-bottom:1px solid var(--line);
   }
   .header-in{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap;}
@@ -234,6 +234,11 @@
   footer .copy{font-size:.82rem;color:#A99F8A;}
 
   @media (max-width:860px){
+    .header-in{flex-wrap:nowrap;padding:8px 0;gap:10px;}
+    .brand{font-size:.88rem;white-space:nowrap;}
+    .brand small{display:none;}
+    nav{display:none;}
+    header .btn{margin-left:auto;padding:7px 14px;font-size:.85rem;white-space:nowrap;}
     .hero-in{grid-template-columns:1fr;padding:42px 0 48px;}
     .hero h1{font-size:2rem;}
     .trust-grid,.scope-grid{grid-template-columns:1fr;}
