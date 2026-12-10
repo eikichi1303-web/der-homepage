@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eikichi1303-web.github.io/der-homepage/sitemap.xml
