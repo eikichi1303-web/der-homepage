@@ -1,0 +1,1585 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>管制ミニゲーム</title>
+    <style>
+      :root {
+        --bg: #eef1f5;
+        --surface: #ffffff;
+        --surface-2: #e3e8ef;
+        --ink: #16222e;
+        --ink-soft: #4a5a6a;
+        --line: #c9d2dc;
+        --navy: #172b49;
+        --gold: #b08d57;
+        --accent: #1d6fb8;
+        --danger: #c62f3b;
+        --warn: #b97d10;
+        --ok: #1e7d4f;
+        --scope-bg: #061410;
+        --chip-bg: #172b49;
+        --chip-ink: #f2f5f8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d141d;
+          --surface: #16222f;
+          --surface-2: #1e2d3f;
+          --ink: #e8eef4;
+          --ink-soft: #9db0c2;
+          --line: #31445a;
+          --navy: #0f1d33;
+          --accent: #5aa7e8;
+          --danger: #ff6b76;
+          --warn: #e8b34a;
+          --ok: #4cc084;
+          --chip-bg: #22344d;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; overflow-x: clip; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+        line-height: 1.6;
+        -webkit-text-size-adjust: 100%;
+      }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 14px 28px; }
+
+      /* ---------- status bar ---------- */
+      .statusbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        margin-bottom: 12px;
+      }
+      .statusbar h1 {
+        font-size: 1.05rem; margin: 0 10px 0 0; letter-spacing: .04em;
+        font-weight: 700;
+      }
+      .statusbar h1 .sub { color: var(--ink-soft); font-weight: 400; font-size: .8rem; margin-left: 6px; }
+      .chip {
+        background: var(--chip-bg); color: var(--chip-ink);
+        border-radius: 6px; padding: 5px 12px; font-size: .85rem;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .chip b { color: #ffd98a; font-weight: 700; }
+      .spacer { flex: 1; }
+      .tool-btn {
+        min-height: 40px; padding: 6px 14px; border-radius: 6px;
+        border: 1px solid var(--line); background: var(--surface);
+        color: var(--ink); font-size: .85rem; cursor: pointer;
+      }
+      .tool-btn:active { background: var(--surface-2); }
+
+      /* ---------- layout ---------- */
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+      @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+      /* .layout の display 指定が UA スタイルの [hidden] を上書きしてしまうため、
+         選択画面表示中はゲーム領域を完全に隠す */
+      #game-layout[hidden] { display: none; }
+
+      .scope-card {
+        background: var(--navy); border-radius: 10px; padding: 10px;
+        box-shadow: 0 4px 18px rgba(10, 25, 47, .25);
+      }
+      .scope-head {
+        display: flex; justify-content: space-between; align-items: baseline;
+        color: #b9c9dd; font-family: ui-monospace, "SF Mono", Consolas, monospace;
+        font-size: .72rem; letter-spacing: .14em; padding: 0 2px 8px;
+      }
+      .scope-head .live { color: #57e6a3; }
+      .scope-box { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+      canvas#scope {
+        display: block; width: 100%; height: 100%;
+        background: var(--scope-bg); border-radius: 50%;
+        touch-action: none; cursor: crosshair;
+      }
+      .overlay {
+        position: absolute; inset: 0; display: block;
+        text-align: center; overflow-y: auto; overflow-x: hidden;
+        background: rgba(4, 14, 10, .78); border-radius: 50%;
+        color: #e6f4ec; padding: 13% 12%;
+        overflow-wrap: break-word;
+      }
+      .overlay .start-btn { display: block; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+      .overlay[hidden] { display: none; }
+      .overlay .start-btn[hidden] { display: none; }
+      .overlay h2 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: .05em; }
+      .overlay p { margin: 4px 0; font-size: .88rem; color: #b9d6c6; max-width: 34em; }
+      .overlay .big-score { font-size: 2rem; font-weight: 700; color: #ffd98a; font-variant-numeric: tabular-nums; }
+      .start-btn {
+        margin-top: 14px; min-height: 52px; padding: 10px 34px;
+        font-size: 1.05rem; font-weight: 700; letter-spacing: .08em;
+        color: #0c1a10; background: #57e6a3; border: none; border-radius: 8px; cursor: pointer;
+      }
+      .start-btn:active { background: #3ecf8a; }
+      .alarm {
+        margin-top: 10px; border-radius: 6px; padding: 8px 12px;
+        background: #fbe9ea; color: var(--danger); border: 1px solid var(--danger);
+        font-weight: 700; font-size: .9rem; text-align: center;
+      }
+      @media (prefers-color-scheme: dark) { .alarm { background: #3a1620; } }
+      .alarm[hidden] { display: none; }
+
+      /* ---------- 狭い画面 (携帯) では文字を画面幅に収める ---------- */
+      @media (max-width: 560px) {
+        .wrap { padding: 10px 10px 24px; }
+        .statusbar h1 { font-size: .95rem; }
+        .statusbar h1 .sub { display: block; margin-left: 0; }
+        .chip { font-size: .78rem; padding: 4px 9px; }
+        .stage-card { padding: 12px; }
+        .scope-head { font-size: .62rem; letter-spacing: .06em; flex-wrap: wrap; gap: 2px 8px; }
+        .overlay { padding: 10% 9%; }
+        .overlay h2 { font-size: 1.05rem; }
+        .overlay p { font-size: .78rem; line-height: 1.55; }
+        .overlay .start-btn { min-height: 46px; padding: 8px 20px; font-size: .95rem; }
+        .howto p, .howto li { font-size: .85rem; }
+      }
+
+      /* ---------- notice / stage tabs ---------- */
+      .notice {
+        border: 1px solid var(--gold); border-radius: 8px;
+        background: var(--surface); color: var(--ink);
+        font-size: .82rem; text-align: center; padding: 6px 12px; margin-bottom: 12px;
+      }
+      .notice b { color: var(--gold); }
+      .tool-btn.quit { border-color: var(--danger); color: var(--danger); font-weight: 700; }
+      .tool-btn.quit:active { background: #fbe9ea; }
+      @media (prefers-color-scheme: dark) { .tool-btn.quit:active { background: #3a1620; } }
+
+      /* ---------- stage select ---------- */
+      .select-title { font-size: 1rem; margin: 2px 0 10px; letter-spacing: .06em; }
+      .stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+      @media (max-width: 700px) { .stage-grid { grid-template-columns: 1fr; } }
+      .stage-card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 10px; padding: 14px 16px;
+        display: flex; flex-direction: column;
+      }
+      .stage-card.locked { opacity: .72; }
+      .stage-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .stage-card h3 { margin: 0; font-size: 1.02rem; }
+      .stage-card .stage-name { color: var(--ink-soft); font-weight: 400; font-size: .85rem; margin-left: 8px; }
+      .badge { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+      .badge-clear { background: var(--ok); color: #fff; }
+      .badge-lock { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); }
+      .stage-card p { font-size: .88rem; margin: 8px 0 0; }
+      .stage-card p:last-of-type { margin-bottom: 14px; }
+      .stage-card .lock-note { color: var(--warn); font-size: .8rem; font-weight: 700; }
+      .play-btn {
+        margin-top: auto; min-height: 48px; padding: 8px 20px;
+        border: none; border-radius: 8px; background: var(--navy);
+        color: #ffd98a; font-size: .95rem; font-weight: 700; cursor: pointer;
+      }
+      /* ---------- ステージ3: 製作中 (斜め帯 COMING SOON) ---------- */
+      .stage-card.soon { position: relative; overflow: hidden; }
+      .ribbon {
+        position: absolute; top: 26px; right: -58px; width: 210px;
+        transform: rotate(45deg); transform-origin: center;
+        background: var(--gold); color: #fff; text-align: center;
+        font-size: .78rem; font-weight: 700; letter-spacing: .18em;
+        padding: 6px 0 6px .18em;
+        box-shadow: 0 2px 8px rgba(10, 25, 47, .35);
+        pointer-events: none;
+      }
+      .stage-card.soon p { color: var(--ink-soft); }
+      .play-btn:active:not(:disabled) { background: #0f1d33; }
+      .play-btn:disabled { opacity: .45; cursor: default; }
+      .start-btn.secondary {
+        background: transparent; color: #a9ecc9;
+        border: 1px solid rgba(87, 230, 163, .55);
+        margin-left: auto; margin-right: auto;
+      }
+
+      /* ---------- side panel ---------- */
+      .panel { display: flex; flex-direction: column; gap: 12px; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 10px; padding: 12px 14px;
+      }
+      .card h2 { font-size: .82rem; margin: 0 0 8px; letter-spacing: .1em; color: var(--ink-soft); font-weight: 700; }
+      .sel-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .sel-callsign {
+        font-family: ui-monospace, "SF Mono", Consolas, monospace;
+        font-size: 1.5rem; font-weight: 700; letter-spacing: .03em;
+      }
+      .sel-state { font-size: .85rem; color: var(--ink-soft); }
+      .sel-state b { color: var(--gold); font-size: .95rem; }
+      .sel-nums {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .sel-nums div { background: var(--surface-2); border-radius: 6px; padding: 6px 8px; text-align: center; }
+      .sel-nums .k { display: block; font-size: .68rem; color: var(--ink-soft); letter-spacing: .08em; }
+      .sel-nums .v { font-family: ui-monospace, Consolas, monospace; font-size: 1.02rem; font-weight: 700; }
+      .sel-nums .t { display: block; font-size: .7rem; color: var(--accent); min-height: 1em; }
+      .cmd-group { margin-top: 10px; }
+      .cmd-group .lbl { font-size: .72rem; color: var(--ink-soft); letter-spacing: .1em; margin-bottom: 5px; }
+      .cmd-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .cmd-btn {
+        min-height: 48px; border-radius: 8px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); cursor: pointer;
+        font-size: .92rem; font-weight: 600; padding: 4px 2px;
+      }
+      .cmd-btn small { display: block; font-size: .66rem; font-weight: 400; color: var(--ink-soft); }
+      .cmd-btn:active { background: var(--navy); color: #fff; }
+      .cmd-btn.direct { background: var(--navy); color: #ffd98a; border-color: var(--navy); width: 100%; margin-top: 8px; }
+      .cmd-btn.direct:active { background: #0f1d33; }
+      .cmd-btn:disabled, .tool-btn:disabled { opacity: .4; cursor: default; }
+      .no-sel { color: var(--ink-soft); font-size: .9rem; margin: 2px 0; }
+
+      /* traffic list */
+      .strip-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+      .strip {
+        display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center;
+        width: 100%; text-align: left; min-height: 44px; padding: 7px 10px;
+        border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+        color: var(--ink); cursor: pointer; font-size: .85rem;
+      }
+      .strip .cs { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: .95rem; }
+      .strip .meta { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+      .strip .st { font-weight: 700; color: var(--gold); white-space: nowrap; }
+      .strip .st.done { color: var(--ok); }
+      .strip.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+      .strip.conflict { border-color: var(--danger); background: #fbe9ea; }
+      @media (prefers-color-scheme: dark) { .strip.conflict { background: #3a1620; } }
+      .empty-note { color: var(--ink-soft); font-size: .85rem; }
+
+      /* log */
+      .log-list { list-style: none; margin: 0; padding: 0; font-size: .82rem; max-height: 168px; overflow-y: auto; }
+      .log-list li { padding: 3px 0; border-bottom: 1px dashed var(--line); display: flex; gap: 8px; }
+      .log-list li:last-child { border-bottom: none; }
+      .log-list .lt { color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .log-list .bad { color: var(--danger); font-weight: 700; }
+      .log-list .good { color: var(--ok); font-weight: 700; }
+
+      /* how to play */
+      .howto { margin-top: 16px; }
+      .howto h2 { font-size: 1rem; margin: 0 0 6px; }
+      .howto p, .howto li { font-size: .9rem; color: var(--ink); }
+      .howto ul { margin: 6px 0; padding-left: 1.3em; }
+      .howto .keys { font-family: ui-monospace, Consolas, monospace; background: var(--surface-2); border-radius: 4px; padding: 0 5px; }
+      footer { margin-top: 18px; color: var(--ink-soft); font-size: .8rem; text-align: center; }
+      footer .gold { color: var(--gold); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="statusbar">
+        <h1>管制ミニゲーム<span class="sub">レーダー管制シミュレーション</span></h1>
+        <span class="chip">ステージ <b id="ui-stage">0</b></span>
+        <span class="chip" id="chip-score">スコア <b id="ui-score">0</b></span>
+        <span class="chip" id="chip-penalty">減点 <b id="ui-penalty">時間超過 −0 ／ コンフリクト −0</b></span>
+        <span class="chip"><span id="chip-progress-label">目標点まで</span> <b id="ui-handled">—</b><span id="chip-progress-suffix"> NM</span></span>
+        <span class="chip">経過 <b id="ui-time">00:00</b> ／ 基準 <b id="ui-basetime">02:30</b></span>
+        <span class="spacer"></span>
+        <button class="tool-btn" id="btn-sound" type="button">音声：オン</button>
+        <button class="tool-btn" id="btn-pause" type="button" disabled>一時停止</button>
+        <button class="tool-btn" id="btn-restart" type="button" disabled>最初から</button>
+        <button class="tool-btn quit" id="btn-quit" type="button" hidden>やめる</button>
+      </div>
+
+      <p class="notice">このゲームは、公表されている資料をもとに作成した<b>娯楽用</b>です。実運用の根拠にはなりません。方位はすべて磁方位で統一しています。</p>
+
+      <section id="stage-select" aria-label="ステージ選択">
+        <h2 class="select-title">ステージ選択</h2>
+        <div class="stage-grid">
+          <article class="stage-card" id="card-0">
+            <div class="stage-card-head">
+              <h3>ステージ0<span class="stage-name">チュートリアル</span></h3>
+              <span class="badge badge-clear" id="badge-0" hidden>✓ クリア済み</span>
+            </div>
+            <p>南の訓練空域の帰投ポイントから帰投する T4（単機）を、飛行場から磁方位097°・10 NM の目標点（滑走路27の中心線の延長上）へ、機首を飛行場に向けて通過させます。捕捉で +100 点（満点 100 点）。基準時間は 150 秒で、超えると超過 10 秒ごとに −5 点です。満点の 80% 以上で合格です。チュートリアルは省略でき、ステージ1から直接遊ぶこともできます。</p>
+            <button class="play-btn" id="btn-play0" type="button">このステージで遊ぶ</button>
+          </article>
+          <article class="stage-card" id="card-1">
+            <div class="stage-card-head">
+              <h3>ステージ1<span class="stage-name">南からの帰投</span></h3>
+              <span class="badge badge-clear" id="badge-1" hidden>✓ クリア済み</span>
+            </div>
+            <p>南の帰投ポイントから時間をずらして帰投する5機（T4-1〜T4-5）を、飛行場から磁方位097°・10 NM の目標点（滑走路27の中心線の延長上）へ、機首を飛行場に向けて通過させます。5機すべてが目標点を通過すれば終了です。通過1機で +100 点（満点 500 点）、コンフリクト −20 点、基準時間 270 秒を超えると超過 10 秒ごとに −5 点。満点の 80% 以上で合格です。合格するとステージ2が解放されます。</p>
+            <button class="play-btn" id="btn-play1" type="button">このステージで遊ぶ</button>
+          </article>
+          <article class="stage-card locked" id="card-2">
+            <div class="stage-card-head">
+              <h3>ステージ2<span class="stage-name">南北合流</span></h3>
+              <span class="badge badge-clear" id="badge-2" hidden>✓ クリア済み</span>
+              <span class="badge badge-lock" id="badge-lock2">未解放</span>
+            </div>
+            <p>まず北から T4-1（真北25 NM）が飛行場へ向けて南進し、続いて南の帰投ポイントから T4-2〜T4-6 の5機が時間をずらして帰投、少し間を置いて最後に北の30 NMから T4-7 が現れます。全7機を東 10 NM の PAR ファイナル進入点へ、機首を飛行場に向けて進入させます。確立1機で +100 点（満点 700 点）、コンフリクト −20 点、基準時間 420 秒を超えると超過 10 秒ごとに −5 点。満点の 80%（560 点）以上で合格です。</p>
+            <p class="lock-note" id="lock-note2">ステージ1に合格（満点の80%以上）すると解放されます。</p>
+            <button class="play-btn" id="btn-play2" type="button" disabled>このステージで遊ぶ</button>
+          </article>
+          <article class="stage-card soon" id="card-3">
+            <div class="ribbon" aria-hidden="true">COMING SOON</div>
+            <div class="stage-card-head">
+              <h3>ステージ3<span class="stage-name">製作中</span></h3>
+            </div>
+            <p>新しいステージを現在製作中です。公開までもうしばらくお待ちください。完成したら、ここから遊べるようになります。ぜひまた遊びに来てください。</p>
+          </article>
+        </div>
+      </section>
+
+      <div class="layout" id="game-layout" hidden>
+        <div>
+          <div class="scope-card">
+            <div class="scope-head">
+              <span>HAMAMATSU RADAR · RJNH · RWY 27/09</span>
+              <span id="scope-sub">TGT 097° / 10 NM</span>
+              <span class="live" id="ui-live">● STANDBY</span>
+            </div>
+            <div class="scope-box">
+              <canvas id="scope" width="640" height="640" aria-label="レーダースコープ"></canvas>
+              <div class="overlay" id="overlay-start0">
+                <h2>ステージ0 — チュートリアル</h2>
+                <p>訓練を終えた <b>T4</b> が、南の訓練空域の帰投ポイント（飛行場から磁方位 <b>180°／205°／230°・25 NM</b> の3か所）から帰投中です。リスタートのたびに、開始ポイントが 180° → 205° → 230° の順に切り替わります。</p>
+                <p>目標は、飛行場から <b>磁方位 097°・10 NM</b> の目標点（滑走路27の中心線の延長上）。<b>半径 1 NM 以内</b> に、<b>機首が飛行場方向（針路277°±50°）</b> を向いた状態で入れば達成です。ゲームオーバーはありません — 通り過ぎたら旋回して戻れます。</p>
+                <p>操作：<b>機体を押さえたまま、進ませたい方向へドラッグ</b>。機体はすぐには向きを変えず、旋回には時間がかかります。高度と速度は自動です。タップ／ドラッグする場所に制限はありません。</p>
+                <p>大事なのは<b>到着時の機首方向</b>です。南から直接目標点へ向けると、機首が北東を向いたまま到着して<b>成立しません</b>。飛行場の<b>約12 NM東を北上（ベースレグ）</b>し、<b>左旋回</b>して目標点の<b>東側から</b>、機首を飛行場に向けて通過するのが正解です。</p>
+                <p>採点：捕捉で <b>+100 点</b>（満点 100 点）。<b>基準時間 150 秒</b> を超えると、超過 10 秒ごとに <b>−5 点</b> です。合計が満点の <b>80% 以上で合格</b>です。</p>
+                <button class="start-btn" id="btn-start0" type="button">管制開始</button>
+                <button class="start-btn secondary" id="btn-skip0" type="button">チュートリアルをとばしてステージ1へ</button>
+              </div>
+              <div class="overlay" id="overlay-clear0" hidden>
+                <h2 id="clear0-title">目標点に到達 — チュートリアル達成</h2>
+                <p>T4 を目標点（097°・10 NM）の半径 1 NM 以内へ誘導できました。</p>
+                <p>スコア</p>
+                <div class="big-score" id="clear0-score">0</div>
+                <p id="clear0-result">—</p>
+                <p id="clear0-stats">—</p>
+                <button class="start-btn" id="btn-next1" type="button">ステージ1へ進む</button>
+                <button class="start-btn secondary" id="btn-again0" type="button">もう一度</button>
+                <button class="start-btn secondary" id="btn-select0" type="button">ステージ選択へ戻る</button>
+              </div>
+              <div class="overlay" id="overlay-start" hidden>
+                <h2>ステージ1 — 南からの帰投</h2>
+                <p>南の訓練空域の帰投ポイント（磁方位 <b>180°／205°／230°・25 NM</b>）から、<b>5機（T4-1〜T4-5）</b> が時間をずらして <b>180° → 205° → 230° → 180° → 205°</b> の順に帰投してきます。各機を、飛行場から <b>磁方位 097°・10 NM</b> の目標点（滑走路27の中心線の延長上）へ誘導してください。</p>
+                <p>操作はかんたん：<b>機体を押さえたまま、進ませたい方向へ線を引くようにドラッグ</b>。離した方向へ機体が変針します。高度と速度は自動です。タップ／ドラッグする場所に制限はありませんが、目標点の通過は<b>機首が飛行場方向（針路277°±50°）</b>を向いているときだけ「帰投完了」として成立します。南から直接向けると成立しないので、東側を北上して左旋回し、東側から目標点を通過させてください。通過した機体は帰投完了としてスコープから離脱します。</p>
+                <p>5機すべてが帰投を完了すれば終了です。採点：通過1機で <b>+100 点</b>（満点 500 点）、コンフリクト <b>−20 点</b>。<b>基準時間 270 秒</b> を超えると、超過 10 秒ごとに <b>−5 点</b> です。終了時の合計が満点の <b>80% 以上で合格</b>となります。</p>
+                <button class="start-btn" id="btn-start" type="button">管制開始</button>
+              </div>
+              <div class="overlay" id="overlay-start2" hidden>
+                <h2>ステージ2 — 南北合流</h2>
+                <p>まず <b>T4-1</b> が飛行場の<b>真北（000°）・25 NM</b> に現れ、飛行場へ向けて南進してきます。続いて南の帰投ポイント（磁方位 <b>180°／205°／230°・25 NM</b>）から <b>T4-2〜T4-6 の5機</b> が時間をずらして帰投し、少し間を置いて最後に <b>T4-7</b> が<b>真北・30 NM</b> から現れます。全 <b>7機</b> を、基地の <b>東 10 NM の PAR ファイナル進入点</b> へ誘導してください。</p>
+                <p>操作はステージ1と同じドラッグ誘導です。進入点の捕捉は<b>機首が飛行場方向（針路277°±50°）</b>を向いているときだけ成立します。北から来る機体も、そのまま南へ抜けさせず、東側を回してファイナルに乗せてください。ファイナルに入った機体は、コンフリクト判定の対象外です。</p>
+                <p>7機すべてがファイナルに確立すれば終了です。採点：確立1機で <b>+100 点</b>（満点 700 点）、コンフリクト <b>−20 点</b>。<b>基準時間 420 秒</b> を超えると、超過 10 秒ごとに <b>−5 点</b> です。終了時の合計が満点の <b>80%（560 点）以上で合格</b>となります。</p>
+                <button class="start-btn" id="btn-start2" type="button">管制開始</button>
+              </div>
+              <div class="overlay" id="overlay-clear" hidden>
+                <h2 id="clear-title">🎉 ステージ1 クリア！</h2>
+                <p id="clear-desc">5機すべてを目標点へ誘導し、帰投を完了しました。</p>
+                <p>最終スコア</p>
+                <div class="big-score" id="clear-score">0</div>
+                <p id="clear-result">—</p>
+                <p id="clear-stats">—</p>
+                <button class="start-btn" id="btn-next2" type="button" hidden>ステージ2へ進む</button>
+                <button class="start-btn" id="btn-again" type="button">もう一度挑戦</button>
+                <button class="start-btn secondary" id="btn-select1" type="button">ステージ選択へ戻る</button>
+              </div>
+            </div>
+          </div>
+          <div class="alarm" id="alarm" hidden>⚠ コンフリクト発生 — 機体同士が接近しています。針路を変えて間隔を取ってください</div>
+        </div>
+
+        <div class="panel">
+          <section class="card" aria-label="選択中の航空機と指示">
+            <h2>選択中の航空機</h2>
+            <div id="sel-empty">
+              <p class="no-sel">レーダー上の機体をタップして選択し、そのまま進ませたい方向へドラッグすると、引いた線の方向へ誘導できます。</p>
+            </div>
+            <div id="sel-body" hidden>
+              <div class="sel-head">
+                <span class="sel-callsign" id="sel-cs">—</span>
+                <span class="sel-state">状態：<b id="sel-state">—</b></span>
+              </div>
+              <div class="sel-nums">
+                <div><span class="k">針路 HDG</span><span class="v" id="sel-hdg">—</span><span class="t" id="sel-hdg-t"></span></div>
+                <div><span class="k">速度 SPD</span><span class="v" id="sel-spd">—</span><span class="t"></span></div>
+                <div><span class="k" id="sel-dist-label">目標点まで</span><span class="v" id="sel-dist">—</span><span class="t" id="sel-dist-sub">NM</span></div>
+              </div>
+              <div class="cmd-group">
+                <div class="lbl">変針（微調整用ボタン）</div>
+                <div class="cmd-row">
+                  <button class="cmd-btn" type="button" data-cmd="hdg" data-delta="-30">◀◀<small>左 30°</small></button>
+                  <button class="cmd-btn" type="button" data-cmd="hdg" data-delta="-10">◀<small>左 10°</small></button>
+                  <button class="cmd-btn" type="button" data-cmd="hdg" data-delta="10">▶<small>右 10°</small></button>
+                  <button class="cmd-btn" type="button" data-cmd="hdg" data-delta="30">▶▶<small>右 30°</small></button>
+                </div>
+              </div>
+              <button class="cmd-btn direct" type="button" id="btn-direct">✈ 目標点へ直行（Direct to Target）</button>
+            </div>
+          </section>
+
+          <section class="card" aria-label="管制中の航空機リスト">
+            <h2 id="strip-title">管制中の航空機（T4・1機）</h2>
+            <div class="strip-list" id="strip-list">
+              <p class="empty-note">まだ航空機はいません。</p>
+            </div>
+          </section>
+
+          <section class="card" aria-label="交信ログ">
+            <h2 id="log-title">進行メモ</h2>
+            <ul class="log-list" id="log-list"></ul>
+          </section>
+        </div>
+      </div>
+
+      <section class="card howto">
+        <h2>遊び方</h2>
+        <p>最初に<b>ステージ選択画面</b>で遊ぶステージを選びます。チュートリアル（ステージ0）は省略でき、ステージ1から直接遊べます。ステージ2はステージ1に合格すると解放されます。クリアしたステージには「✓ クリア済み」と表示され、いつでも選んで遊び直せます。プレイ中は上部の<b>「やめる」</b>ボタンでステージを中断して、選択画面に戻れます。</p>
+        <p><b>ステージ0（チュートリアル）</b></p>
+        <ul>
+          <li><b>目的：</b>南の訓練空域の帰投ポイント（飛行場から磁方位180°／205°／230°・25 NM の3か所。リスタートごとに開始ポイントが順に切り替わります）から帰投する T4 を、飛行場から <b>磁方位097°・10 NM</b> の目標点（滑走路27の中心線の延長上）へ誘導します。目標点の <b>半径 1 NM 以内</b> に、<b>機首が飛行場方向（針路277°±50°）</b>を向いた状態で入れば達成。通り過ぎたら旋回して戻れます。採点は捕捉で +100 点（満点 100 点）、基準時間 150 秒を超えると超過 10 秒ごとに −5 点で、満点の 80% 以上が合格です。</li>
+          <li><b>操作：</b>機体を押さえたまま、進ませたい方向へ <b>線を引くようにドラッグ</b> すると、その方向へ変針します。スコープの空き地をタップしても、選択中の機体がそちらを向きます。微調整はボタンかキーボード <span class="keys">←</span><span class="keys">→</span>（10°ずつ）。タップ／ドラッグする場所に制限はありません（飛行場から10 NM以内を飛ばすことも禁止ではありません）。</li>
+          <li><b>機首方向がカギ：</b>目標点の通過は、機首が飛行場方向（277°±50°）を向いているときだけ成立します。南から直接目標点へ向けると機首が北東を向いて到着し、成立しません。正解の流れは、飛行場の<b>約12 NM東を北上（ベースレグ）→ 左旋回 → 目標点の東側からファイナルに乗り、機首を飛行場に向けて通過</b>することです。</li>
+          <li><b>覚えること：</b>針路指示の出し方、旋回に時間がかかること、距離と方位の見方。高度と速度は自動です。</li>
+          <li><b>画面の円：</b>緑の同心円は、飛行場を中心とする <b>10 NM・20 NM・30 NM のレンジマーク</b>です（円の北西側に NM 数を表示）。</li>
+        </ul>
+        <p><b>ステージ1（南からの帰投・5機）</b></p>
+        <ul>
+          <li><b>目的：</b>南の訓練空域の帰投ポイント（磁方位180°／205°／230°・25 NM）から、時間をずらして 180° → 205° → 230° → 180° → 205° の順に帰投する5機（出現順に T4-1〜T4-5）を、飛行場から <b>磁方位097°・10 NM</b> の目標点（滑走路27の中心線の延長上、スコープ上の金のマーカー）へ誘導します。目標点の円に、<b>機首が飛行場方向（針路277°±50°）</b>を向いた状態で入れば「帰投完了」で <b>+100 点</b>、その機体はスコープから離脱します。5機すべて帰投完了で終了。採点は満点 500 点（通過1機 +100 点）で、基準時間 270 秒を超えると超過 10 秒ごとに −5 点、合計が満点の 80% 以上で合格です。南から直接向けると機首が北東を向いて到着し成立しないので、東側を北上して左旋回し、東側から目標点を通過させるのが基本です。</li>
+          <li><b>操作：</b>ステージ0と同じドラッグ誘導です。</li>
+          <li><b>間隔：</b>機体同士が 2 NM 以内に接近すると「コンフリクト」で <b>−20 点</b>。全機が同じ目標点に集まるので、順番と針路の調整が腕の見せどころです。</li>
+        </ul>
+        <p><b>ステージ2（南北合流・7機）</b></p>
+        <ul>
+          <li><b>目的：</b>真北25 NMから南進する T4-1、南の帰投ポイントから時間をずらして帰投する T4-2〜T4-6 の5機、そして少し遅れて真北30 NMから現れる T4-7 の全7機を、基地の <b>東 10 NM</b> の PAR ファイナル進入点へ誘導します。ファイナル確立で1機 +100 点（満点 700 点）、コンフリクト −20 点、基準時間 420 秒を超えると超過 10 秒ごとに −5 点、満点の 80%（560 点）以上で合格です。</li>
+          <li><b>北からの機体：</b>T4-1 と T4-7 は飛行場へ向けてまっすぐ南進してきます。そのまま南へ抜けさせず、早めに東へ向けてベースレグを回し、東側からファイナルに乗せてください。</li>
+        </ul>
+      </section>
+
+      <footer>
+        浜松の空を守る管制官の仕事を、少しだけ体験できるミニゲームです。<br />
+        <span class="gold">DER (Drone Eikyu Rise)</span> — 管制の視点から、空の安全を考える。
+      </footer>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================= 管制ミニゲーム =================
+         スコープは半径30 NM。南の訓練空域には帰投ポイントが3か所
+         (磁方位180°/205°/230°・25 NM) ある。
+         ステージ0: T4単機。リスタートごとに開始ポイントが順に切り替わる。
+         ステージ1: T4-1〜T4-5 の5機が時間をずらして
+         180→205→230→180→205 の順に南から帰投する。各機が目標点
+         (磁方位097°・10 NM) を機首を飛行場に向けて通過すれば帰投完了。
+         全機の帰投完了でクリア。
+         ステージ2: T4-1 (真北25 NM) → T4-2〜T4-6 (ステージ1と同じ南の5機) →
+         T4-7 (真北30 NM) の全7機。全機ファイナル確立でクリア。
+         コールサインは使わず、機種名＋出現順の通し番号で表示する。
+         操作: 機体をドラッグして線を引くと、その方向へ変針する。 */
+
+      var RANGE = 30;            // スコープ半径 (NM)
+      var timeScale = 5;         // 時間の進み倍率（ステージごとに切替）
+      var SEP_H = 2;             // コンフリクトとみなす水平距離 (NM)
+      var TURN_RATE = 4.5;       // 旋回率 (deg/s)
+      var SPAWN_SPD = 250;       // 出現時の速度 (KT) — 両ステージ共通
+      var VECTOR_SPD = 230;      // 誘導開始 (その機への初めての針路指示) 後の速度 (KT)
+      var EAST_SPD = 180;        // 位置の方位 (タカン方位) 050°〜135° かつ 飛行場から10 NM以遠のときの制限速度 (KT)
+      var FINAL_SPD = 150;       // ファイナル確立後の速度 (KT)
+      var LAND_SPD = 130;        // 着陸前 (残り5 NM以内) の速度 (KT)
+      var SPD_RATE = 15;         // 速度変化率 (KT / ゲーム内秒)
+      var TOTAL_PLANES = [1, 5, 7];  // ステージごとの取り扱い機数: [ステージ0, ステージ1, ステージ2]
+      var BASE_TIME = [150, 270, 420];  // 基準クリア時間 (秒): [ステージ0, ステージ1, ステージ2]
+      var TIME_STEP = 10;          // 時間超過の減点単位 (秒)
+      var TIME_PTS = 5;            // 超過 TIME_STEP 秒ごとの減点
+      var PASS_RATIO = 0.8;        // 合格ライン: 満点の80%
+
+      // PARファイナル進入点 (ステージ2で使用): 基地の東 10 NM、滑走路27の延長線上
+      var FAF = { x: 10, y: 0 };
+      var CAPTURE_R = 2.2;       // 進入点の捕捉半径 (NM)
+
+      /* ステージ0 (チュートリアル) の舞台: 飛行場の標点を原点とし、位置は磁方位と距離 (NM) で保持 */
+      var stage = 0;
+      var clearedStages = { 0: false, 1: false, 2: false };  // クリア済みステージ (この回のプレイ中は保持)
+      var screen = "select";                        // "select": ステージ選択画面 / "game": プレイ画面
+      var TARGET0 = { x: 9.93, y: 1.22 };  // 標点から磁方位097°・10 NM (滑走路27中心線の延長上)
+      var CAPTURE_R0 = 1.0;                // ステージ0の達成半径 (NM)
+
+      /* 南の訓練空域の帰投ポイント: 標点から磁方位180°/205°/230°・25 NM */
+      var RETURN_BRGS = [180, 205, 230];
+      var RETURN_R = 25;
+      var stage0Rot = 0;                   // ステージ0: リスタートごとの開始ポイント切替
+      var stage0Bearing = 180;             // ステージ0: 現在の開始ポイント (磁方位)
+      var spawnQueue = [];                 // ステージ1: 出現スケジュール
+      var SPAWN_INTERVAL = 15;             // ステージ1: 出現間隔 (秒)
+
+      var canvas = document.getElementById("scope");
+      var ctx = canvas.getContext("2d");
+
+      var planes = [];
+      var selectedId = null;
+      var nextId = 1;
+
+      var running = false, paused = false, cleared = false;
+      var ptsEarned = 0, established = 0, landed = 0, conflictEvents = 0;
+      var elapsed = 0;
+      var sweepAngle = 0;
+      var conflictPairs = {};
+      var anyConflict = false;
+      var clearTimer = -1;
+      var lastTs = null;
+      var stripTimer = 0;
+      var soundOn = true, audioCtx = null, beepTimer = 0;
+      var dragPoint = null;      // ドラッグ中のポインタ位置 (NM座標)
+
+      var el = {
+        score: document.getElementById("ui-score"),
+        handled: document.getElementById("ui-handled"),
+        time: document.getElementById("ui-time"),
+        live: document.getElementById("ui-live"),
+        alarm: document.getElementById("alarm"),
+        overlayStart: document.getElementById("overlay-start"),
+        overlayClear: document.getElementById("overlay-clear"),
+        clearScore: document.getElementById("clear-score"),
+        clearStats: document.getElementById("clear-stats"),
+        btnPause: document.getElementById("btn-pause"),
+        btnRestart: document.getElementById("btn-restart"),
+        btnSound: document.getElementById("btn-sound"),
+        selEmpty: document.getElementById("sel-empty"),
+        selBody: document.getElementById("sel-body"),
+        selCs: document.getElementById("sel-cs"),
+        selState: document.getElementById("sel-state"),
+        selHdg: document.getElementById("sel-hdg"),
+        selHdgT: document.getElementById("sel-hdg-t"),
+        selSpd: document.getElementById("sel-spd"),
+        selDist: document.getElementById("sel-dist"),
+        stripList: document.getElementById("strip-list"),
+        logList: document.getElementById("log-list"),
+        overlayStart0: document.getElementById("overlay-start0"),
+        overlayClear0: document.getElementById("overlay-clear0"),
+        clear0Stats: document.getElementById("clear0-stats"),
+        clear0Score: document.getElementById("clear0-score"),
+        clear0Result: document.getElementById("clear0-result"),
+        clear0Title: document.getElementById("clear0-title"),
+        clearResult: document.getElementById("clear-result"),
+        clearTitle: document.getElementById("clear-title"),
+        btnNext1: document.getElementById("btn-next1"),
+        penalty: document.getElementById("ui-penalty"),
+        basetime: document.getElementById("ui-basetime"),
+        stage: document.getElementById("ui-stage"),
+        chipScore: document.getElementById("chip-score"),
+        chipProgressLabel: document.getElementById("chip-progress-label"),
+        chipProgressSuffix: document.getElementById("chip-progress-suffix"),
+        scopeSub: document.getElementById("scope-sub"),
+        stripTitle: document.getElementById("strip-title"),
+        logTitle: document.getElementById("log-title"),
+        selDistLabel: document.getElementById("sel-dist-label"),
+        selDistSub: document.getElementById("sel-dist-sub"),
+        stageSelect: document.getElementById("stage-select"),
+        gameLayout: document.getElementById("game-layout"),
+        btnQuit: document.getElementById("btn-quit"),
+        badge0: document.getElementById("badge-0"),
+        badge1: document.getElementById("badge-1"),
+        btnPlay0: document.getElementById("btn-play0"),
+        btnPlay1: document.getElementById("btn-play1"),
+        btnPlay2: document.getElementById("btn-play2"),
+        badge2: document.getElementById("badge-2"),
+        badgeLock2: document.getElementById("badge-lock2"),
+        lockNote2: document.getElementById("lock-note2"),
+        card2: document.getElementById("card-2"),
+        overlayStart2: document.getElementById("overlay-start2"),
+        clearDesc: document.getElementById("clear-desc"),
+        btnNext2: document.getElementById("btn-next2"),
+        btnSelect0: document.getElementById("btn-select0"),
+        btnSelect1: document.getElementById("btn-select1"),
+        btnDirect: document.getElementById("btn-direct")
+      };
+
+      /* ---------- helpers ---------- */
+      function norm360(d) { d = d % 360; return d < 0 ? d + 360 : d; }
+      function angDiff(a, b) { var d = norm360(a - b); return d > 180 ? d - 360 : d; }
+      function fmtHdg(d) { var s = String(Math.round(norm360(d))); while (s.length < 3) s = "0" + s; return s; }
+      function fmtTime(sec) {
+        var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      function getPlane(id) {
+        for (var i = 0; i < planes.length; i++) if (planes[i].id === id) return planes[i];
+        return null;
+      }
+      function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+      function bearingTo(from, to) {
+        return norm360(Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI);
+      }
+      function pointAt(bearing, r) {   // 標点から磁方位・距離 (NM) の点
+        var rad = bearing * Math.PI / 180;
+        return { x: Math.sin(rad) * r, y: -Math.cos(rad) * r };
+      }
+      /* 捕捉の機首方向ゲート: 目標点/進入点の捕捉は、到着時点で機首が飛行場方向
+         (ファイナルコース 277°) ±50° を向いているときだけ成立する。
+         タッチ/ドラッグする場所への禁止はない (10 NM 以内を飛ぶことも可)。
+         南から直接向けると機首が北東を向いて到着するため成立せず、
+         「約12 NM東を北進 (ベースレグ) → 左旋回 → 東側からファイナルに乗る」
+         流れを自然に学ばせるためのルール。 */
+      var FINAL_COURSE = 277;
+      var COURSE_TOL = 50;
+      function onFinalCourse(hdg) { return Math.abs(angDiff(hdg, FINAL_COURSE)) <= COURSE_TOL; }
+      /* ---------- 採点 ----------
+         満点は取り扱い機数 × 100 点 (ステージ0=100点、ステージ1=500点)。
+         獲得点 (捕捉/確立で +100) から、コンフリクト (−20/回) と
+         時間超過 (基準クリア時間を超えた分、10秒ごとに −5) を引いたものが合計。
+         終了時の合計が満点の80%未満なら不合格で、次のステージは解放されない。 */
+      function baseTime() { return BASE_TIME[stage]; }
+      function maxScore() { return TOTAL_PLANES[stage] * 100; }
+      function timePenalty() {
+        var over = elapsed - baseTime();
+        return over > 0 ? Math.floor(over / TIME_STEP) * TIME_PTS : 0;
+      }
+      function totalScore() { return Math.max(0, ptsEarned - conflictEvents * 20 - timePenalty()); }
+      function passedStage() { return totalScore() >= maxScore() * PASS_RATIO; }
+      function resultLine() {
+        var pct = Math.round(totalScore() / maxScore() * 100);
+        return (passedStage() ? "合格" : "不合格") + " — 合計 " + totalScore() + " 点 ／ 満点 " + maxScore() + " 点（" + pct + "%・合格ライン 80%）";
+      }
+      function breakdownLine() {
+        return "獲得 +" + ptsEarned + " 点 ／ コンフリクト −" + (conflictEvents * 20) + " 点（" + conflictEvents + " 回）／ 時間超過 −" + timePenalty() + " 点";
+      }
+      /* プレイヤーの針路指示はすべてここを通す。
+         その機への初めての指示で、速度段階が 250 → 230 KT に進む。 */
+      function issueHeading(p, hdg) {
+        p.tgtHdg = norm360(hdg);
+        if (p.spdStage === 0) {
+          p.spdStage = 1;
+          p.tgtSpd = VECTOR_SPD;
+          logEvent(p.cs + " 誘導開始");
+        }
+      }
+
+      function logEvent(text, cls) {
+        var li = document.createElement("li");
+        var t = document.createElement("span");
+        t.className = "lt"; t.textContent = fmtTime(elapsed);
+        var body = document.createElement("span");
+        if (cls) body.className = cls;
+        body.textContent = text;
+        li.appendChild(t); li.appendChild(body);
+        el.logList.insertBefore(li, el.logList.firstChild);
+        while (el.logList.children.length > 14) el.logList.removeChild(el.logList.lastChild);
+      }
+
+      /* ---------- audio (短いビープのみ) ---------- */
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function beep(freq, dur) {
+        if (!soundOn || !audioCtx) return;
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      }
+
+      /* ---------- ステージ1の出現スケジュール ----------
+         帰投ポイント (25 NM) から 180→205→230→180→205 の順に、
+         時間をずらして1機ずつ出現。表示名は出現順に T4-1〜T4-5。 */
+      function makeTraffic() {
+        var order = [180, 205, 230, 180, 205];
+        spawnQueue = order.map(function (b, i) {
+          return { at: i * SPAWN_INTERVAL, bearing: b, cs: "T4-" + (i + 1), idx: i };
+        });
+        planes = [];
+      }
+      /* ---------- ステージ2の出現スケジュール ----------
+         t=0: T4-1 が真北 (000°)・25 NM から飛行場へ向けて南進。
+         t=20秒〜: T4-2〜T4-6 が南の帰投ポイントから15秒間隔 (ステージ1と同じ順)。
+         t=140秒 (南の5機目から約60秒後): T4-7 が真北 (000°)・30 NM から南進。 */
+      function makeTraffic2() {
+        var order = [180, 205, 230, 180, 205];
+        spawnQueue = [{ at: 0, bearing: 0, r: 25, cs: "T4-1" }];
+        order.forEach(function (b, i) {
+          spawnQueue.push({ at: 20 + i * SPAWN_INTERVAL, bearing: b, cs: "T4-" + (i + 2), idx: i });
+        });
+        spawnQueue.push({ at: 140, bearing: 0, r: 30, cs: "T4-7" });
+        planes = [];
+      }
+      function spawnPlane(entry) {
+        var pt = pointAt(entry.bearing, entry.r || RETURN_R);
+        var hdg = norm360(entry.bearing + 180);   // 飛行場へ向かう針路
+        var p = {
+          id: nextId++,
+          cs: entry.cs,
+          x: pt.x, y: pt.y,
+          hdg: hdg, tgtHdg: hdg,
+          spd: SPAWN_SPD, tgtSpd: SPAWN_SPD, spdStage: 0,
+          state: "vector",       // vector: 誘導中 / final: ファイナル確立
+          inConflict: false,
+          gateHint: false,       // 機首方向が合わず捕捉できなかった際のヒント表示済みフラグ
+          trail: []
+        };
+        planes.push(p);
+        logEvent(p.cs + " が出現（磁方位" + fmtHdg(entry.bearing) + "°・" + (entry.r || RETURN_R) + " NM）");
+      }
+
+      /* ---------- ステージ0の初期配置: 南の訓練空域から帰投する T4 単機 ----------
+         開始ポイントは 180°/205°/230°・25 NM の3か所。
+         リスタートのたびに順に切り替わる (stage0Bearing は startGame で決定)。 */
+      function makeTraffic0() {
+        var pt = pointAt(stage0Bearing, RETURN_R);
+        var hdg = norm360(stage0Bearing + 180);   // 飛行場へ向けて帰投中
+        planes = [{
+          id: nextId++,
+          cs: "T4",
+          x: pt.x, y: pt.y,
+          hdg: hdg, tgtHdg: hdg,
+          spd: SPAWN_SPD, tgtSpd: SPAWN_SPD, spdStage: 0,   // 250→230 KT (ステージ0は目標点到達で終了)
+          state: "vector",         // vector: 誘導中 / reached: 目標点に到達
+          inConflict: false,
+          gateHint: false,         // 機首方向が合わず捕捉できなかった際のヒント表示済みフラグ
+          trail: []
+        }];
+      }
+
+      /* ---------- game flow ---------- */
+      function setStage(n) {
+        stage = n;
+        running = false; paused = false; cleared = false;
+        planes = []; spawnQueue = []; selectedId = null; dragPoint = null; dragging = false;
+        ptsEarned = 0; established = 0; landed = 0; conflictEvents = 0;
+        elapsed = 0;
+        conflictPairs = {}; anyConflict = false; clearTimer = -1;
+        // 時間圧縮: 速度250 KT化に合わせ、対地速度の感触が従来と近くなるよう調整
+        timeScale = n === 0 ? 3.6 : 4.5;
+        el.overlayStart0.hidden = n !== 0;
+        el.overlayClear0.hidden = true;
+        el.overlayStart.hidden = n !== 1;
+        el.overlayStart2.hidden = n !== 2;
+        el.overlayClear.hidden = true;
+        el.btnPause.disabled = true;
+        el.btnRestart.disabled = true;
+        el.btnPause.textContent = "一時停止";
+        el.live.textContent = "● STANDBY";
+        el.alarm.hidden = true;
+        el.logList.innerHTML = "";
+        el.chipScore.style.display = "";
+        el.chipProgressLabel.textContent = n === 0 ? "目標点まで" : (n === 1 ? "帰投完了" : "ファイナル確立");
+        el.chipProgressSuffix.textContent = n === 0 ? " NM" : " / " + TOTAL_PLANES[n] + " 機";
+        el.scopeSub.textContent = n === 2 ? "PAR FINAL 10 NM E" : "TGT 097° / 10 NM";
+        el.stripTitle.textContent = n === 0 ? "管制中の航空機（T4・1機）" : "管制中の航空機（全" + TOTAL_PLANES[n] + "機）";
+        el.logTitle.textContent = n === 0 ? "進行メモ" : "交信ログ";
+        el.selDistLabel.textContent = n === 2 ? "進入点まで" : "目標点まで";
+        el.btnDirect.textContent = n === 2 ? "✈ ファイナル進入点へ直行（Direct to Final）" : "✈ 目標点へ直行（Direct to Target）";
+        refreshStrips(); refreshSelPanel(); updateHud(); draw();
+      }
+
+      /* ---------- ステージ選択画面 ----------
+         ステージ0 (チュートリアル) とステージ1は最初から選択可
+         (チュートリアルは省略できる)。ステージ2はステージ1をクリアすると解放。
+         クリア済みステージには「✓ クリア済み」を付け、いつでも遊び直せる。 */
+      function refreshSelect() {
+        el.badge0.hidden = !clearedStages[0];
+        el.badge1.hidden = !clearedStages[1];
+        el.btnPlay0.textContent = clearedStages[0] ? "もう一度遊ぶ" : "このステージで遊ぶ";
+        el.btnPlay1.textContent = clearedStages[1] ? "もう一度遊ぶ" : "このステージで遊ぶ";
+        el.badge2.hidden = !clearedStages[2];
+        var locked2 = !clearedStages[1];
+        el.badgeLock2.hidden = !locked2;
+        el.lockNote2.hidden = !locked2;
+        el.card2.classList.toggle("locked", locked2);
+        el.btnPlay2.disabled = locked2;
+        el.btnPlay2.textContent = clearedStages[2] ? "もう一度遊ぶ" : "このステージで遊ぶ";
+      }
+      function showSelect() {
+        screen = "select";
+        running = false; paused = false;
+        el.stageSelect.hidden = false;
+        el.gameLayout.hidden = true;
+        el.btnQuit.hidden = true;
+        el.btnPause.disabled = true;
+        el.btnRestart.disabled = true;
+        el.btnPause.textContent = "一時停止";
+        el.live.textContent = "● STANDBY";
+        el.alarm.hidden = true;
+        refreshSelect();
+      }
+      function enterStage(n) {
+        if (n === 2 && !clearedStages[1]) return;   // ステージ2だけは未解放なら選べない
+        screen = "game";
+        el.stageSelect.hidden = true;
+        el.gameLayout.hidden = false;
+        el.btnQuit.hidden = false;
+        setStage(n);
+        resize();
+        draw();
+      }
+      function quitToSelect() {
+        // プレイ中のステージを中断して選択画面へ戻る
+        showSelect();
+      }
+      function startGame() {
+        ensureAudio();
+        nextId = 1;
+        spawnQueue = [];
+        if (stage === 0) {
+          // リスタートごとに開始ポイントが 180°→205°→230° の順に切り替わる
+          stage0Bearing = RETURN_BRGS[stage0Rot % RETURN_BRGS.length];
+          stage0Rot++;
+          makeTraffic0();
+        } else if (stage === 1) makeTraffic();
+        else makeTraffic2();
+        selectedId = null;
+        ptsEarned = 0; established = 0; landed = 0; conflictEvents = 0;
+        elapsed = 0;
+        conflictPairs = {}; anyConflict = false;
+        clearTimer = -1; dragPoint = null;
+        running = true; paused = false; cleared = false;
+        el.overlayStart.hidden = true;
+        el.overlayClear.hidden = true;
+        el.overlayStart0.hidden = true;
+        el.overlayStart2.hidden = true;
+        el.overlayClear0.hidden = true;
+        el.btnPause.disabled = false;
+        el.btnRestart.disabled = false;
+        el.btnPause.textContent = "一時停止";
+        el.live.textContent = "● LIVE";
+        el.logList.innerHTML = "";
+        if (stage === 0) {
+          logEvent("管制開始。T4 が帰投ポイント（磁方位" + fmtHdg(stage0Bearing) + "°・25 NM）から帰投中です。");
+          logEvent("目標点（磁方位097°・10 NM）へ誘導してください。半径1 NM以内で達成です。");
+        } else if (stage === 1) {
+          logEvent("管制開始。T4-1〜T4-5 の5機が、南の帰投ポイントから時間をずらして順に帰投します。");
+          logEvent("各機を目標点（磁方位097°・10 NM）へ誘導し、機首を飛行場に向けて通過させてください。");
+        } else {
+          logEvent("管制開始。T4-1 が真北25 NMから南進中。続いて T4-2〜T4-6 が帰投し、最後に T4-7 が真北30 NMから現れます。");
+          logEvent("全7機を東 10 NM の PAR ファイナル進入点へ誘導してください。");
+        }
+        refreshStrips(); updateHud();
+      }
+      function clearStage0() {
+        cleared = true; running = false;
+        var pass = passedStage();
+        if (pass) clearedStages[0] = true;   // クリア済みとして記録する
+        el.live.textContent = "● COMPLETE";
+        el.clear0Title.textContent = pass ? "目標点に到達 — チュートリアル合格" : "目標点に到達 — 今回は不合格";
+        el.clear0Score.textContent = totalScore();
+        el.clear0Result.textContent = resultLine();
+        el.clear0Stats.textContent = breakdownLine() + " ／ 管制時間 " + fmtTime(elapsed) + "（基準 " + fmtTime(baseTime()) + "）";
+        el.btnNext1.hidden = false;   // ステージ1は合否にかかわらず進める
+        beep(1180, 0.12);
+        setTimeout(function () { beep(1480, 0.18); }, 160);
+        el.overlayClear0.hidden = false;
+        el.btnPause.disabled = true;
+      }
+      function clearGame() {
+        cleared = true; running = false;
+        var pass = passedStage();
+        if (pass) clearedStages[stage] = true;   // 合格で次のステージが解放される
+        el.live.textContent = "● COMPLETE";
+        el.clearTitle.textContent = pass ? "🎉 ステージ" + stage + " クリア！" : "ステージ" + stage + " 終了 — 不合格";
+        el.clearDesc.textContent = stage === 1
+          ? TOTAL_PLANES[stage] + "機すべてを目標点へ誘導し、帰投を完了しました。"
+          : TOTAL_PLANES[stage] + "機すべてを PAR ファイナルへ誘導しました。";
+        el.clearScore.textContent = totalScore();
+        el.clearResult.textContent = resultLine() + (pass ? (stage === 1 ? "。ステージ2が解放されました。" : "") : " もう一度挑戦してください。");
+        el.btnNext2.hidden = !(stage === 1 && pass);
+        el.clearStats.textContent = breakdownLine() + " ／ 管制時間 " + fmtTime(elapsed) + "（基準 " + fmtTime(baseTime()) + "）" + (stage === 1 ? "／ 帰投完了 " + established + " 機" : "／ 着陸 " + landed + " 機");
+        beep(1180, 0.12);
+        setTimeout(function () { beep(1480, 0.18); }, 160);
+        el.overlayClear.hidden = false;
+        el.btnPause.disabled = true;
+      }
+
+      /* ---------- update ---------- */
+      function update(dt) {
+        elapsed += dt;
+        sweepAngle = norm360(sweepAngle + dt * 55);
+
+        // ステージ1: 出現スケジュールどおりに帰投機を追加
+        while (spawnQueue.length > 0 && spawnQueue[0].at <= elapsed) {
+          spawnPlane(spawnQueue.shift());
+        }
+
+        if (clearTimer > 0) {
+          clearTimer -= dt;
+          if (clearTimer <= 0) { if (stage === 0) clearStage0(); else clearGame(); return; }
+        }
+
+        var i, p;
+        for (i = planes.length - 1; i >= 0; i--) {
+          p = planes[i];
+
+          if (p.state === "final") {
+            // ファイナル: 滑走路27の延長線（東西ライン）へ寄せながら西進
+            p.tgtHdg = bearingTo(p, { x: p.x - 8, y: 0 });
+            // 着陸まで残り5 NMを切ったら 130 KT へ自動減速
+            if (p.tgtSpd > LAND_SPD && dist(p, { x: 0, y: 0 }) < 5) {
+              p.tgtSpd = LAND_SPD;
+              p.spdStage = 4;
+            }
+          }
+
+          // 速度ルール (誘導中のみ): 判定は針路ではなく「位置の方位」。
+          // 飛行場 (原点) から見た機体の方位 (タカンの方位) が 050°〜135° の
+          // 範囲内で、距離が 10 NM より遠いときは目標速度を 180 KT とする。
+          // bearingTo は原点→機体の磁方位を返す (座標系では y が南向き正のため
+          // atan2(x, -y) 相当)。通常段階 (250→230 KT) より優先するが、
+          // ファイナル確立後の 150 KT と着陸前 5 NM 以内の 130 KT は対象外
+          // (state が final のため、そちらが優先される)。
+          if (p.state === "vector") {
+            var dHome = dist(p, { x: 0, y: 0 });
+            var posBrg = bearingTo({ x: 0, y: 0 }, p);
+            if (posBrg >= 50 && posBrg <= 135 && dHome > 10) {
+              p.tgtSpd = EAST_SPD;
+            } else {
+              p.tgtSpd = p.spdStage === 0 ? SPAWN_SPD : VECTOR_SPD;
+            }
+          }
+
+          // speed: 目標速度へなめらかに増減速 (自動)
+          if (p.tgtSpd !== undefined && p.spd !== p.tgtSpd) {
+            var dSpd = p.tgtSpd - p.spd;
+            var maxDSpd = SPD_RATE * dt * timeScale;
+            p.spd += Math.max(-maxDSpd, Math.min(maxDSpd, dSpd));
+          }
+
+          // turn
+          var dh = angDiff(p.tgtHdg, p.hdg);
+          var maxTurn = TURN_RATE * dt;
+          p.hdg = norm360(p.hdg + Math.max(-maxTurn, Math.min(maxTurn, dh)));
+          // move
+          var v = p.spd / 3600 * timeScale * dt; // NM
+          var r = p.hdg * Math.PI / 180;
+          p.x += Math.sin(r) * v;
+          p.y -= Math.cos(r) * v;
+          // trail
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 26) p.trail.shift();
+
+          // ステージ0: 目標点の捕捉 (半径1 NM以内 かつ 機首が飛行場方向 277°±50° のとき成立。失敗なし)
+          if (stage === 0 && p.state === "vector") {
+            var dT0 = dist(p, TARGET0);
+            if (dT0 <= CAPTURE_R0 && onFinalCourse(p.hdg)) {
+              p.state = "reached";
+              ptsEarned += 100;
+              logEvent(p.cs + " が目標点をファイナルコースで通過 — 達成 +100", "good");
+              beep(1180, 0.09);
+              if (clearTimer < 0) clearTimer = 1.4;
+            } else if (dT0 <= CAPTURE_R0 && !p.gateHint) {
+              // 目標点は通過したが機首が飛行場を向いていない: 成立せず、そのまま飛び続ける
+              p.gateHint = true;
+              logEvent(p.cs + " 目標点を通過しましたが、機首が飛行場（277°）を向いていないので成立しません。回り直して東側から進入してください", "bad");
+              beep(660, 0.12);
+            } else if (dT0 > CAPTURE_R0 + 1) {
+              p.gateHint = false;   // 目標点から離れたら、次の進入でまたヒントを出せる
+            }
+          }
+
+          // ステージ1: 目標点の通過で帰投完了 (ステージ0と同じ目標点・半径・機首方向ゲート。
+          // 通過した機体は帰投完了としてスコープから離脱する)
+          if (stage === 1 && p.state === "vector") {
+            var dT1 = dist(p, TARGET0);
+            if (dT1 <= CAPTURE_R0 && onFinalCourse(p.hdg)) {
+              established++;
+              ptsEarned += 100;
+              logEvent(p.cs + " 目標点を通過 — 帰投完了 +100（" + established + "/" + TOTAL_PLANES[stage] + "）", "good");
+              beep(1180, 0.09);
+              if (selectedId === p.id) selectedId = null;
+              planes.splice(i, 1);
+              if (established >= TOTAL_PLANES[stage] && clearTimer < 0) clearTimer = 1.6;
+              continue;
+            } else if (dT1 <= CAPTURE_R0 && !p.gateHint) {
+              // 目標点は通過したが機首が飛行場を向いていない: 帰投完了にならず、そのまま飛び続ける
+              p.gateHint = true;
+              logEvent(p.cs + " 目標点を通過しましたが、機首が飛行場（277°）を向いていないので帰投完了になりません。回り直して東側から通過してください", "bad");
+              beep(660, 0.12);
+            } else if (dT1 > CAPTURE_R0 + 1) {
+              p.gateHint = false;
+            }
+          }
+
+          // ファイナル進入点の捕捉 (ステージ2のみ。ステージ0/1と同じ機首方向ゲートを適用)
+          if (stage === 2 && p.state === "vector") {
+            var dF = dist(p, FAF);
+            if (dF <= CAPTURE_R && onFinalCourse(p.hdg)) {
+              p.state = "final";
+              p.tgtSpd = FINAL_SPD;   // ファイナルに入ったら 150 KT へ自動減速
+              p.spdStage = 3;
+              established++;
+              ptsEarned += 100;
+              logEvent(p.cs + " PARファイナル確立 +100（" + established + "/" + TOTAL_PLANES[stage] + "）", "good");
+              beep(1180, 0.09);
+              if (established >= TOTAL_PLANES[stage] && clearTimer < 0) clearTimer = 1.6;
+            } else if (dF <= CAPTURE_R && !p.gateHint) {
+              // 進入点は通過したが機首が飛行場を向いていない: 確立せず、そのまま飛び続ける
+              p.gateHint = true;
+              logEvent(p.cs + " 進入点を通過しましたが、機首が飛行場（277°）を向いていないのでファイナル未確立です。回り直して東側から進入してください", "bad");
+              beep(660, 0.12);
+            } else if (dF > CAPTURE_R + 1) {
+              p.gateHint = false;
+            }
+          }
+
+          // 着陸 (基地中心に到達)
+          if (stage >= 1 && p.state === "final" && p.x <= 0.4 && Math.abs(p.y) < 1.6) {
+            landed++;
+            logEvent(p.cs + " 滑走路27に着陸", "good");
+            beep(880, 0.1);
+            if (selectedId === p.id) selectedId = null;
+            planes.splice(i, 1);
+            continue;
+          }
+
+          // スコープ外へ出たら画面端で待機させる代わりにログだけ出す
+          var rad2 = Math.sqrt(p.x * p.x + p.y * p.y);
+          if (rad2 > RANGE + 3) {
+            logEvent(p.cs + " がスコープ外へ出ました。針路を確認してください", "bad");
+            // 中心方向へゆるやかに戻す（ゲームが詰まないように）
+            p.tgtHdg = bearingTo(p, { x: 0, y: 0 });
+          }
+        }
+
+        // separation (コンフリクト判定のみ)
+        var newPairs = {};
+        anyConflict = false;
+        for (i = 0; i < planes.length; i++) planes[i].inConflict = false;
+        for (i = 0; i < planes.length; i++) {
+          for (var j = i + 1; j < planes.length; j++) {
+            var a = planes[i], b = planes[j];
+            // ファイナルに入った機はコンフリクト判定の対象外 (その機を含むペアは警告・減点しない)
+            if (a.state === "final" || b.state === "final") continue;
+            if (dist(a, b) < SEP_H) {
+              var key = a.id + "-" + b.id;
+              newPairs[key] = true;
+              anyConflict = true;
+              a.inConflict = true; b.inConflict = true;
+              if (!conflictPairs[key]) {
+                conflictEvents++;
+                logEvent("コンフリクト: " + a.cs + " × " + b.cs + " −20", "bad");
+                beep(880, 0.15);
+              }
+            }
+          }
+        }
+        conflictPairs = newPairs;
+
+        if (anyConflict) {
+          beepTimer -= dt;
+          if (beepTimer <= 0) { beep(880, 0.12); beepTimer = 1.0; }
+        }
+        el.alarm.hidden = !anyConflict;
+      }
+
+      /* ---------- drawing ---------- */
+      var view = { size: 0, cx: 0, cy: 0, scale: 1 };
+      function resize() {
+        var rect = canvas.getBoundingClientRect();
+        if (rect.width < 40) return;   // 選択画面で非表示の間は前回のサイズを保持 (小さい幅では scale が負になる)
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        view.size = rect.width;
+        view.cx = rect.width / 2;
+        view.cy = rect.height / 2;
+        view.scale = (rect.width / 2 - 14) / RANGE;
+      }
+      function toScreen(x, y) { return [view.cx + x * view.scale, view.cy + y * view.scale]; }
+
+      function draw() {
+        // サイズ未確定 (選択画面で非表示) の間は描かない。
+        // view.size = 0 のまま arc を呼ぶと負の半径で例外になり、
+        // 初期化とメインループが止まってしまう。
+        if (view.size <= 0) return;
+        var W = view.size;
+        ctx.clearRect(0, 0, W, W);
+        // scope background
+        ctx.beginPath();
+        ctx.arc(view.cx, view.cy, Math.max(0, view.size / 2 - 2), 0, Math.PI * 2);
+        ctx.fillStyle = "#061410";
+        ctx.fill();
+
+        // range rings + radials
+        // レンジマーク: 飛行場 (標点) を中心とする 10 / 20 / 30 NM の同心円。
+        ctx.strokeStyle = "rgba(70, 200, 140, 0.28)";
+        ctx.lineWidth = 1;
+        [10, 20, 30].forEach(function (rr) {
+          ctx.beginPath();
+          ctx.arc(view.cx, view.cy, rr * view.scale, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        // レンジマークのラベル (北西方向に配置)
+        ctx.fillStyle = "rgba(140, 230, 185, 0.9)";
+        ctx.font = "9.5px ui-monospace, monospace";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        [10, 20, 30].forEach(function (rr) {
+          var lx = view.cx - rr * view.scale * 0.7071;
+          var ly = view.cy - rr * view.scale * 0.7071;
+          ctx.fillText(rr + " NM", lx, ly);
+        });
+        ctx.strokeStyle = "rgba(70, 200, 140, 0.16)";
+        for (var a = 0; a < 360; a += 30) {
+          var r0 = a * Math.PI / 180;
+          ctx.beginPath();
+          ctx.moveTo(view.cx, view.cy);
+          ctx.lineTo(view.cx + Math.sin(r0) * RANGE * view.scale, view.cy - Math.cos(r0) * RANGE * view.scale);
+          ctx.stroke();
+        }
+        // bearing ticks / labels
+        ctx.fillStyle = "rgba(140, 230, 185, 0.75)";
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (var t = 0; t < 360; t += 30) {
+          var rt = t * Math.PI / 180;
+          var lx = view.cx + Math.sin(rt) * (RANGE + 2.6) * view.scale;
+          var ly = view.cy - Math.cos(rt) * (RANGE + 2.6) * view.scale;
+          ctx.fillText(fmtHdg(t), lx, ly);
+        }
+
+        // sweep
+        var sr = sweepAngle * Math.PI / 180;
+        if (ctx.createConicGradient) {
+          var grad = ctx.createConicGradient(sr - 0.9, view.cx, view.cy);
+          grad.addColorStop(0, "rgba(80, 255, 170, 0)");
+          grad.addColorStop(0.22, "rgba(80, 255, 170, 0.10)");
+          grad.addColorStop(0.25, "rgba(80, 255, 170, 0)");
+          grad.addColorStop(1, "rgba(80, 255, 170, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(view.cx, view.cy);
+          ctx.arc(view.cx, view.cy, RANGE * view.scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = "rgba(120, 255, 190, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(view.cx, view.cy);
+        ctx.lineTo(view.cx + Math.sin(sr) * RANGE * view.scale, view.cy - Math.cos(sr) * RANGE * view.scale);
+        ctx.stroke();
+
+        var blink = (Date.now() % 900) < 550;
+        if (stage === 2) {
+        // 南の帰投ポイント (次に出現するポイントを金で示す)
+        drawReturnPoints(spawnQueue.length > 0 ? spawnQueue[0].bearing : null);
+        // ステージ2: 北の出現ポイント (次に北から出現する機を金で示す)
+        if (stage === 2) drawNorthPoints(spawnQueue.length > 0 ? spawnQueue[0] : null);
+        // PARファイナル進入コース (東10 NM → 滑走路27)
+        var fafS = toScreen(FAF.x, FAF.y);
+        ctx.strokeStyle = "rgba(255, 217, 138, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(view.cx + 22 * view.scale, view.cy);
+        ctx.lineTo(view.cx - 4 * view.scale, view.cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // 進入点マーカー
+        var blink = (Date.now() % 900) < 550;
+        ctx.beginPath();
+        ctx.arc(fafS[0], fafS[1], CAPTURE_R * view.scale, 0, Math.PI * 2);
+        ctx.strokeStyle = blink ? "#ffd98a" : "rgba(255, 217, 138, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(fafS[0], fafS[1], 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffd98a";
+        ctx.fill();
+        ctx.fillStyle = "#ffd98a";
+        ctx.font = "bold 9.5px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("PAR FINAL", fafS[0], fafS[1] - CAPTURE_R * view.scale - 12);
+        ctx.fillText("10 NM E", fafS[0], fafS[1] - CAPTURE_R * view.scale - 2);
+
+        // 基地・滑走路 27/09 (東西方向)
+        ctx.fillStyle = "#ffd98a";
+        ctx.fillRect(view.cx - 15, view.cy - 2.5, 30, 5);
+        ctx.fillStyle = "rgba(255, 217, 138, 0.9)";
+        ctx.font = "9px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("RJNH", view.cx, view.cy + 14);
+        ctx.fillText("27", view.cx - 24, view.cy + 1);
+        ctx.fillText("09", view.cx + 24, view.cy + 1);
+        } else if (stage === 1) {
+          // ステージ1: 南の帰投ポイント (次に出現するポイントを金で示す) と目標点
+          drawReturnPoints(spawnQueue.length > 0 ? spawnQueue[0].bearing : null);
+          drawTargetPoint(blink);
+        } else {
+          drawStage0Scenery(blink);
+        }
+
+        // ドラッグ中の誘導線
+        var sel = getPlane(selectedId);
+        if (dragging && dragPoint && sel) {
+          var ss = toScreen(sel.x, sel.y);
+          var ds = toScreen(dragPoint.x, dragPoint.y);
+          ctx.strokeStyle = "#ffd98a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ss[0], ss[1]);
+          ctx.lineTo(ds[0], ds[1]);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(ds[0], ds[1], 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#ffd98a";
+          ctx.font = "bold 11px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(fmtHdg(sel.tgtHdg) + "°", ds[0], ds[1] - 11);
+        }
+
+        // planes
+        planes.forEach(function (p) {
+          var s = toScreen(p.x, p.y);
+          var isSel = p.id === selectedId;
+          var onFinal = p.state === "final";
+
+          // trail
+          ctx.fillStyle = "rgba(90, 230, 160, 0.35)";
+          for (var ti = 0; ti < p.trail.length; ti += 3) {
+            var tp = toScreen(p.trail[ti].x, p.trail[ti].y);
+            ctx.fillRect(tp[0] - 1, tp[1] - 1, 2, 2);
+          }
+
+          // projected path for selected
+          if (isSel) {
+            var pr = p.hdg * Math.PI / 180;
+            ctx.strokeStyle = "rgba(255, 217, 138, 0.65)";
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(s[0], s[1]);
+            ctx.lineTo(s[0] + Math.sin(pr) * 12 * view.scale, s[1] - Math.cos(pr) * 12 * view.scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(s[0], s[1], 13, 0, Math.PI * 2);
+            ctx.strokeStyle = "#ffd98a";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          // symbol
+          var hr = p.hdg * Math.PI / 180;
+          ctx.save();
+          ctx.translate(s[0], s[1]);
+          ctx.rotate(hr);
+          ctx.beginPath();
+          ctx.moveTo(0, -7); ctx.lineTo(5, 6); ctx.lineTo(0, 3); ctx.lineTo(-5, 6); ctx.closePath();
+          var col = p.inConflict ? (blink ? "#ff5560" : "#ff9aa0") : ((onFinal || p.state === "reached") ? "#7dd8ff" : (isSel ? "#ffd98a" : "#5df0a8"));
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.restore();
+
+          // leader line + data block (右半分では左側に反転してはみ出し防止)
+          var dir = s[0] > view.cx ? -1 : 1;
+          ctx.strokeStyle = "rgba(160, 240, 200, 0.5)";
+          ctx.beginPath();
+          ctx.moveTo(s[0] + 8 * dir, s[1] - 8);
+          ctx.lineTo(s[0] + 14 * dir, s[1] - 14);
+          ctx.stroke();
+          ctx.fillStyle = p.inConflict ? "#ff8f96" : (isSel ? "#ffe9b8" : "#a9ecc9");
+          ctx.font = (isSel ? "bold " : "") + "10.5px ui-monospace, monospace";
+          ctx.textAlign = dir < 0 ? "right" : "left"; ctx.textBaseline = "alphabetic";
+          /* タグは機体ラベルのみ (速度・FAF表示は付けない: タグ同士の重なりで見にくくなるため。
+             速度や進入点までの距離は、横のパネル/リスト側で確認できる) */
+          ctx.fillText(p.cs, s[0] + 15 * dir, s[1] - 15);
+        });
+      }
+
+      /* ---------- 南の訓練空域の帰投ポイント (180°/205°/230°・25 NM) ---------- */
+      function drawReturnPoints(activeBearing) {
+        RETURN_BRGS.forEach(function (b) {
+          var pt = pointAt(b, RETURN_R);
+          var s = toScreen(pt.x, pt.y);
+          var active = b === activeBearing;
+          ctx.beginPath();
+          ctx.arc(s[0], s[1], 2.2 * view.scale, 0, Math.PI * 2);
+          ctx.strokeStyle = active ? "#ffd98a" : "rgba(125, 216, 255, 0.55)";
+          ctx.lineWidth = active ? 1.6 : 1;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(s[0], s[1], 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = active ? "#ffd98a" : "rgba(125, 216, 255, 0.9)";
+          ctx.fill();
+          ctx.fillStyle = active ? "#ffd98a" : "rgba(125, 216, 255, 0.85)";
+          ctx.font = "9px ui-monospace, monospace";
+          ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+          ctx.fillText(fmtHdg(b) + "°", s[0], s[1] + 2.2 * view.scale + 10);
+        });
+      }
+
+      /* ---------- ステージ2: 北の出現ポイント (000°・25 NM = T4-1 / 30 NM = T4-7) ---------- */
+      function drawNorthPoints(nextEntry) {
+        [{ r: 25, cs: "T4-1" }, { r: 30, cs: "T4-7" }].forEach(function (np) {
+          var pt = pointAt(0, np.r);
+          var s = toScreen(pt.x, pt.y);
+          var active = nextEntry && nextEntry.bearing === 0 && nextEntry.r === np.r;
+          ctx.beginPath();
+          ctx.arc(s[0], s[1], 2.2 * view.scale, 0, Math.PI * 2);
+          ctx.strokeStyle = active ? "#ffd98a" : "rgba(125, 216, 255, 0.55)";
+          ctx.lineWidth = active ? 1.6 : 1;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(s[0], s[1], 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = active ? "#ffd98a" : "rgba(125, 216, 255, 0.9)";
+          ctx.fill();
+          ctx.fillStyle = active ? "#ffd98a" : "rgba(125, 216, 255, 0.85)";
+          ctx.font = "9px ui-monospace, monospace";
+          ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          ctx.fillText(np.cs + " " + np.r + "NM", s[0] + 8, s[1]);
+        });
+      }
+
+      /* ---------- ステージ0の舞台: 訓練空域・目標点 ---------- */
+      function drawStage0Scenery(blink) {
+        // 南の訓練空域と3つの帰投ポイント (180°/205°/230°・25 NM、開始ポイントを金で示す)
+        drawReturnPoints((running || cleared) ? stage0Bearing : null);
+        var ta = toScreen(-10.57, 22.66);   // 205°ポイントの北側にラベル
+        ctx.fillStyle = "rgba(125, 216, 255, 0.9)";
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("訓練空域", ta[0], ta[1] - 2.2 * view.scale - 8);
+        drawTargetPoint(blink);
+      }
+
+      /* ---------- 目標点と滑走路 (ステージ0・1共通) ---------- */
+      function drawTargetPoint(blink) {
+        // 滑走路27の中心線延長 (磁方位097°) と滑走路 09/27 (長さ2,550 m)
+        var ux = Math.sin(97 * Math.PI / 180), uy = -Math.cos(97 * Math.PI / 180);
+        ctx.strokeStyle = "rgba(255, 217, 138, 0.5)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(view.cx - ux * 6 * view.scale, view.cy - uy * 6 * view.scale);
+        ctx.lineTo(view.cx + ux * 17 * view.scale, view.cy + uy * 17 * view.scale);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.save();
+        ctx.translate(view.cx, view.cy);
+        ctx.rotate(97 * Math.PI / 180);
+        ctx.fillStyle = "#ffd98a";
+        ctx.fillRect(-2.5, -15, 5, 30);
+        ctx.restore();
+        ctx.fillStyle = "rgba(255, 217, 138, 0.9)";
+        ctx.font = "9px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("27", view.cx + ux * 25, view.cy + uy * 25 + 3);
+        ctx.fillText("09", view.cx - ux * 25, view.cy - uy * 25 + 3);
+        ctx.fillText("RJNH", view.cx, view.cy + 16);
+
+        // 目標点 (標点から磁方位097°・10 NM) と達成半径 1 NM
+        var tg = toScreen(TARGET0.x, TARGET0.y);
+        ctx.beginPath();
+        ctx.arc(tg[0], tg[1], CAPTURE_R0 * view.scale, 0, Math.PI * 2);
+        ctx.strokeStyle = blink ? "#ffd98a" : "rgba(255, 217, 138, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tg[0] - 7, tg[1]); ctx.lineTo(tg[0] + 7, tg[1]);
+        ctx.moveTo(tg[0], tg[1] - 7); ctx.lineTo(tg[0], tg[1] + 7);
+        ctx.stroke();
+        ctx.fillStyle = "#ffd98a";
+        ctx.font = "bold 10px ui-monospace, monospace";
+        ctx.fillText("目標点", tg[0], tg[1] - 14);
+        ctx.font = "9.5px ui-monospace, monospace";
+        ctx.fillText("097° · 10 NM", tg[0], tg[1] + 20);
+      }
+
+      /* ---------- HUD / panels ---------- */
+      function updateHud() {
+        el.score.textContent = totalScore();
+        el.penalty.textContent = "時間超過 −" + timePenalty() + " ／ コンフリクト −" + (conflictEvents * 20);
+        el.basetime.textContent = fmtTime(baseTime());
+        el.stage.textContent = stage;
+        el.time.textContent = fmtTime(elapsed);
+        if (stage === 0) {
+          var p0 = planes[0];
+          el.handled.textContent = p0 ? dist(p0, TARGET0).toFixed(1) : "—";
+        } else {
+          el.handled.textContent = established;
+        }
+      }
+      function refreshSelPanel() {
+        var p = getPlane(selectedId);
+        if (!p) {
+          el.selEmpty.hidden = false;
+          el.selBody.hidden = true;
+          return;
+        }
+        el.selEmpty.hidden = true;
+        el.selBody.hidden = false;
+        el.selCs.textContent = p.cs;
+        el.selState.textContent = p.state === "final" ? "ファイナル確立（着陸へ）" : (p.state === "reached" ? "目標点に到達" : "誘導中");
+        el.selHdg.textContent = fmtHdg(p.hdg) + "°";
+        el.selHdgT.textContent = Math.abs(angDiff(p.tgtHdg, p.hdg)) > 1 ? "→ " + fmtHdg(p.tgtHdg) + "°" : "";
+        el.selSpd.textContent = Math.round(p.spd) + " kt";
+        if (stage !== 2) {
+          el.selDist.textContent = dist(p, TARGET0).toFixed(1);
+          el.selDistSub.textContent = "NM · 方位 " + fmtHdg(bearingTo(p, TARGET0)) + "°";
+        } else {
+          el.selDist.textContent = p.state === "final" ? "—" : dist(p, FAF).toFixed(1);
+          el.selDistSub.textContent = "NM";
+        }
+      }
+      function refreshStrips() {
+        el.stripList.innerHTML = "";
+        if (planes.length === 0) {
+          var none = document.createElement("p");
+          none.className = "empty-note";
+          none.textContent = cleared
+            ? (stage === 1 ? "全機の帰投が完了しました。" : "全機着陸しました。")
+            : (stage === 1 && spawnQueue.length > 0 ? "次の帰投機の出現を待っています。" : "まだ航空機はいません。");
+          el.stripList.appendChild(none);
+          return;
+        }
+        var sorted = planes.slice().sort(function (a, b) { return a.cs < b.cs ? -1 : 1; });
+        sorted.forEach(function (p) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "strip" + (p.id === selectedId ? " selected" : "") + (p.inConflict ? " conflict" : "");
+          var cs = document.createElement("span"); cs.className = "cs"; cs.textContent = p.cs;
+          var meta = document.createElement("span"); meta.className = "meta";
+          if (stage !== 2) {
+            meta.textContent = p.state === "reached"
+              ? "HDG " + fmtHdg(p.hdg) + " · 目標点に到達"
+              : "HDG " + fmtHdg(p.hdg) + " · " + Math.round(p.spd) + " kt · 目標点まで " + dist(p, TARGET0).toFixed(1) + " NM · 方位 " + fmtHdg(bearingTo(p, TARGET0)) + "°";
+          } else {
+            meta.textContent = p.state === "final"
+              ? "HDG " + fmtHdg(p.hdg) + " · " + Math.round(p.spd) + " kt · 滑走路27へ進入中"
+              : "HDG " + fmtHdg(p.hdg) + " · " + Math.round(p.spd) + " kt · 進入点まで " + dist(p, FAF).toFixed(1) + " NM";
+          }
+          var st = document.createElement("span");
+          st.className = "st" + ((p.state === "final" || p.state === "reached") ? " done" : "");
+          st.textContent = p.state === "final" ? "✓ ファイナル" : (p.state === "reached" ? "✓ 到達" : "誘導中");
+          btn.appendChild(cs); btn.appendChild(meta); btn.appendChild(st);
+          btn.addEventListener("click", function () { selectedId = p.id; ensureAudio(); refreshStrips(); refreshSelPanel(); });
+          el.stripList.appendChild(btn);
+        });
+      }
+
+      /* ---------- main loop ---------- */
+      function frame(ts) {
+        // 次フレームを先に予約する: 描画側で例外が出てもループを止めない
+        requestAnimationFrame(frame);
+        if (lastTs === null) lastTs = ts;
+        var dt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+        if (running && !paused && !cleared) {
+          update(dt);
+          stripTimer -= dt;
+          if (stripTimer <= 0) { refreshStrips(); stripTimer = 0.25; }
+        }
+        draw();
+        refreshSelPanel();
+        updateHud();
+      }
+
+      /* ---------- input: タップで選択、ドラッグで線を引いて誘導 ---------- */
+      function canvasPos(evt) {
+        var rect = canvas.getBoundingClientRect();
+        var cx = evt.clientX - rect.left;
+        var cy = evt.clientY - rect.top;
+        return { x: (cx - view.cx) / view.scale, y: (cy - view.cy) / view.scale, px: cx, py: cy };
+      }
+      var dragging = false;
+      canvas.addEventListener("pointerdown", function (e) {
+        ensureAudio();
+        var pos = canvasPos(e);
+        var best = null, bestD = 1e9;
+        planes.forEach(function (p) {
+          var d = Math.sqrt((p.x - pos.x) * (p.x - pos.x) + (p.y - pos.y) * (p.y - pos.y));
+          if (d < bestD) { bestD = d; best = p; }
+        });
+        var thresh = Math.max(2.6, 22 / view.scale);
+        if (best && bestD <= thresh) {
+          selectedId = best.id;
+          dragging = true;
+          dragPoint = { x: pos.x, y: pos.y };
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          refreshStrips();
+        } else if (getPlane(selectedId)) {
+          // 空き地をタップ: 選択中の機体をその方向へ向ける (タップする場所に制限はない)
+          var sp = getPlane(selectedId);
+          if (sp.state === "vector") issueHeading(sp, bearingTo(sp, pos));
+        }
+        refreshSelPanel();
+      });
+      canvas.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        var sp = getPlane(selectedId);
+        if (!sp) return;
+        var pos = canvasPos(e);
+        dragPoint = { x: pos.x, y: pos.y };
+        // 引いた線の方向へ変針（ファイナル確立後は自動誘導なので上書きしない。ドラッグする場所に制限はない）
+        if (sp.state === "vector") issueHeading(sp, bearingTo(sp, pos));
+        refreshSelPanel();
+      });
+      function endDrag() { dragging = false; dragPoint = null; }
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      document.querySelectorAll("[data-cmd]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = getPlane(selectedId);
+          if (!p || p.state !== "vector") return;
+          ensureAudio();
+          var delta = parseFloat(btn.getAttribute("data-delta"));
+          issueHeading(p, p.tgtHdg + delta);
+          refreshSelPanel();
+        });
+      });
+      document.getElementById("btn-direct").addEventListener("click", function () {
+        var p = getPlane(selectedId);
+        if (!p || p.state !== "vector") return;
+        ensureAudio();
+        issueHeading(p, bearingTo(p, stage === 2 ? FAF : TARGET0));
+        logEvent(stage === 2 ? p.cs + " ファイナル進入点へ直行を承認" : p.cs + " 目標点へ直行を承認");
+        refreshSelPanel();
+      });
+
+      document.getElementById("btn-start").addEventListener("click", startGame);
+      document.getElementById("btn-start2").addEventListener("click", startGame);
+      document.getElementById("btn-again").addEventListener("click", startGame);
+      document.getElementById("btn-start0").addEventListener("click", startGame);
+      document.getElementById("btn-skip0").addEventListener("click", function () { enterStage(1); });
+      document.getElementById("btn-again0").addEventListener("click", startGame);
+      document.getElementById("btn-next1").addEventListener("click", function () { enterStage(1); });
+      el.btnNext2.addEventListener("click", function () { enterStage(2); });
+      el.btnPlay0.addEventListener("click", function () { enterStage(0); });
+      el.btnPlay1.addEventListener("click", function () { enterStage(1); });
+      el.btnPlay2.addEventListener("click", function () { enterStage(2); });
+      el.btnQuit.addEventListener("click", function () { quitToSelect(); });
+      el.btnSelect0.addEventListener("click", function () { showSelect(); });
+      el.btnSelect1.addEventListener("click", function () { showSelect(); });
+      el.btnRestart.addEventListener("click", startGame);
+      el.btnPause.addEventListener("click", function () {
+        if (!running || cleared) return;
+        paused = !paused;
+        el.btnPause.textContent = paused ? "再開する" : "一時停止";
+        el.live.textContent = paused ? "● PAUSED" : "● LIVE";
+      });
+      el.btnSound.addEventListener("click", function () {
+        soundOn = !soundOn;
+        el.btnSound.textContent = soundOn ? "音声：オン" : "音声：オフ";
+        if (soundOn) ensureAudio();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden && running && !paused && !cleared) el.btnPause.click();
+      });
+      document.addEventListener("keydown", function (e) {
+        var p = getPlane(selectedId);
+        if (!p || p.state !== "vector" || !running || paused) return;
+        if (e.key === "ArrowLeft") { issueHeading(p, p.tgtHdg - 10); e.preventDefault(); }
+        else if (e.key === "ArrowRight") { issueHeading(p, p.tgtHdg + 10); e.preventDefault(); }
+        refreshSelPanel();
+      });
+
+      window.addEventListener("resize", resize);
+      if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+      resize();
+      setStage(0);
+      showSelect();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

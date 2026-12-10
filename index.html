@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ドローン飛行日誌 FLIGHT LOG｜Drone Eikyu Rise</title>
+<meta name="description" content="ドローンの飛行日誌アプリ「ドローン飛行日誌 FLIGHT LOG」。飛行記録・不具合・総飛行時間をひとつに。1機目は記録と様式PDF出力が無料。有料機能は買い切り1,980円（税込）。">
+<meta property="og:title" content="ドローン飛行日誌 FLIGHT LOG｜Drone Eikyu Rise">
+<meta property="og:description" content="飛行日誌の面倒を、ひとつに。1機目は記録と様式PDF出力が無料。有料機能は買い切り1,980円（税込）。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="images/ogp.png">
+<style>
+  :root{
+    --navy:#172B49;
+    --navy-soft:#24406B;
+    --ivory:#FBF7EF;
+    --ivory-deep:#F3EBDB;
+    --gold:#C9A86A;
+    --gold-deep:#B08D57;
+    --ink:#33302A;
+    --muted:#6E675C;
+    --card:#FFFFFF;
+    --line:#E7DCC8;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ivory);
+    color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",sans-serif;
+    line-height:1.8;
+    font-size:16px;
+  }
+  img{max-width:100%;display:block;}
+  a{color:var(--navy-soft);}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px;}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,247,239,.94);
+    border-bottom:1px solid var(--line);
+  }
+  .header-in{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap;}
+  .brand{font-weight:700;color:var(--navy);font-size:1.02rem;letter-spacing:.02em;}
+  .brand small{display:block;font-size:.72rem;color:var(--gold-deep);font-weight:700;letter-spacing:.14em;}
+  nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:.9rem;}
+  nav a{color:var(--ink);text-decoration:none;}
+  nav a:hover{color:var(--gold-deep);}
+  .btn{
+    display:inline-block;text-decoration:none;font-weight:700;
+    padding:12px 26px;border-radius:999px;border:2px solid var(--navy);
+    transition:.15s;
+  }
+  .btn-primary{background:var(--navy);color:#fff;}
+  .btn-primary:hover{background:var(--navy-soft);}
+  .btn-gold{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+  .btn-gold:hover{background:var(--gold-deep);border-color:var(--gold-deep);color:#fff;}
+  .btn-ghost{background:transparent;color:var(--navy);}
+  .btn-ghost:hover{background:var(--ivory-deep);}
+  .btn-small{padding:8px 18px;font-size:.9rem;}
+  header .btn{margin-left:6px;}
+
+  /* ---------- hero ---------- */
+  .hero{
+    background:linear-gradient(160deg,var(--navy) 0%,var(--navy-soft) 78%,#2E4C79 100%);
+    color:#fff;
+    border-radius:0 0 36px 36px;
+  }
+  .hero-in{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center;padding:56px 0 64px;}
+  .hero .eyebrow{
+    display:inline-block;background:rgba(201,168,106,.18);color:var(--gold);
+    border:1px solid var(--gold);border-radius:999px;
+    padding:4px 14px;font-size:.82rem;font-weight:700;letter-spacing:.06em;margin-bottom:18px;
+  }
+  .hero h1{font-size:2.5rem;line-height:1.35;margin:0 0 16px;font-weight:800;}
+  .hero .sub{font-size:1.08rem;color:#EDE6D6;margin:0 0 22px;}
+  .hero .points{list-style:none;margin:0 0 28px;padding:0;font-size:.98rem;}
+  .hero .points li{padding:4px 0 4px 26px;position:relative;}
+  .hero .points li::before{
+    content:"";position:absolute;left:2px;top:13px;width:12px;height:12px;
+    border-radius:50%;background:var(--gold);
+  }
+  .hero .cta-row{display:flex;gap:14px;flex-wrap:wrap;}
+  .hero .price-note{margin-top:14px;font-size:.88rem;color:#CFC6B2;}
+  .phone-frame{
+    background:#0D1A2E;border-radius:34px;padding:12px;
+    box-shadow:0 18px 40px rgba(0,0,0,.35);
+    max-width:300px;margin:0 auto;width:100%;
+  }
+  .phone-frame .screen{
+    background:var(--ivory);border-radius:24px;overflow:hidden;
+    aspect-ratio:9/18.5;display:flex;align-items:center;justify-content:center;
+  }
+  .phone-frame img{width:100%;height:100%;object-fit:cover;}
+  .hero figcaption{text-align:center;color:#CFC6B2;font-size:.8rem;margin-top:10px;}
+  figure{margin:0;}
+
+  /* ---------- sections ---------- */
+  section{padding:64px 0 8px;}
+  .sec-head{text-align:center;margin-bottom:34px;}
+  .sec-head .tag{
+    display:inline-block;color:var(--gold-deep);font-weight:700;font-size:.82rem;
+    letter-spacing:.18em;margin-bottom:8px;
+  }
+  .sec-head h2{font-size:1.7rem;color:var(--navy);margin:0 0 10px;line-height:1.45;}
+  .sec-head p{color:var(--muted);margin:0;}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:28px;box-shadow:0 6px 18px rgba(23,43,73,.05);
+  }
+
+  /* teaser */
+  .teaser{
+    display:flex;gap:20px;align-items:center;
+    background:var(--ivory-deep);border:1px dashed var(--gold);
+    border-radius:var(--radius);padding:22px 26px;
+  }
+  .teaser .icon{
+    flex:0 0 auto;width:54px;height:54px;border-radius:50%;
+    background:var(--navy);color:var(--gold);
+    display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+  }
+  .teaser h3{margin:0 0 4px;color:var(--navy);font-size:1.1rem;}
+  .teaser p{margin:0;color:var(--muted);font-size:.94rem;}
+  .teaser a{margin-left:auto;flex:0 0 auto;}
+
+  /* trust */
+  .trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .trust-grid h3{color:var(--navy);margin:0 0 10px;font-size:1.15rem;}
+  .trust-grid p{margin:0 0 10px;}
+  .trust-grid p:last-child{margin-bottom:0;}
+  .note-small{font-size:.86rem;color:var(--muted);}
+
+  /* free scope */
+  .scope-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .scope-card h3{margin:0 0 6px;font-size:1.2rem;}
+  .scope-card .price{font-size:1.5rem;font-weight:800;color:var(--navy);}
+  .scope-card .price span{font-size:.85rem;font-weight:400;color:var(--muted);}
+  .scope-card ul{margin:14px 0 0;padding:0;list-style:none;}
+  .scope-card li{padding:6px 0 6px 24px;position:relative;border-top:1px solid var(--ivory-deep);}
+  .scope-card li::before{content:"✓";position:absolute;left:2px;color:var(--gold-deep);font-weight:700;}
+  .scope-free{border-top:6px solid var(--gold);}
+  .scope-paid{border-top:6px solid var(--navy);}
+  .badge{
+    display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;
+    padding:2px 10px;vertical-align:middle;margin-left:8px;
+  }
+  .badge-free{background:var(--ivory-deep);color:var(--gold-deep);}
+  .badge-paid{background:var(--navy);color:#fff;}
+  .scope-note{margin-top:18px;text-align:center;color:var(--muted);font-size:.94rem;}
+
+  /* game */
+  .game-frame{
+    background:#0D1A2E;border-radius:24px;padding:14px;
+    box-shadow:0 14px 34px rgba(23,43,73,.22);
+  }
+  .game-frame iframe{
+    width:100%;height:640px;border:0;border-radius:14px;background:#0A1524;display:block;
+  }
+
+  /* points */
+  .points-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+  .point-card{text-align:left;}
+  .point-card .num{
+    width:42px;height:42px;border-radius:50%;background:var(--ivory-deep);
+    color:var(--gold-deep);font-weight:800;display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;margin-bottom:12px;
+  }
+  .point-card h3{color:var(--navy);margin:0 0 8px;font-size:1.12rem;}
+  .point-card p{margin:0;color:var(--muted);font-size:.95rem;}
+
+  /* screens */
+  .screens-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+  .screen-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+  .screen-card .imgbox{background:var(--ivory-deep);aspect-ratio:9/16;display:flex;align-items:center;justify-content:center;}
+  .screen-card img{width:100%;height:100%;object-fit:cover;}
+  .screen-card figcaption{padding:12px 14px;font-size:.9rem;}
+  .screen-card figcaption strong{color:var(--navy);display:block;font-size:.95rem;}
+
+  /* price */
+  .price-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:0 6px 18px rgba(23,43,73,.05);}
+  .price-table th,.price-table td{padding:14px 18px;border-bottom:1px solid var(--ivory-deep);text-align:left;font-size:.96rem;}
+  .price-table thead th{background:var(--navy);color:#fff;}
+  .price-table thead th:nth-child(2){background:var(--gold-deep);}
+  .price-table td.c,.price-table th.c{text-align:center;}
+  .price-table tr:last-child td{border-bottom:none;}
+  .yes{color:var(--gold-deep);font-weight:800;}
+  .no{color:#B9B0A0;}
+  .price-box{
+    margin-top:22px;background:var(--navy);color:#fff;border-radius:var(--radius);
+    padding:28px;text-align:center;
+  }
+  .price-box .amount{font-size:2.2rem;font-weight:800;}
+  .price-box .amount span{font-size:1rem;font-weight:400;}
+  .price-box p{margin:6px 0 0;color:#EDE6D6;font-size:.94rem;}
+
+  /* buy flow */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+  .step-card{position:relative;}
+  .step-card .step-num{
+    display:inline-block;background:var(--gold);color:var(--navy);font-weight:800;
+    border-radius:999px;padding:2px 14px;font-size:.82rem;margin-bottom:10px;
+  }
+  .step-card h3{color:var(--navy);margin:0 0 8px;font-size:1.05rem;}
+  .step-card p{margin:0;color:var(--muted);font-size:.92rem;}
+  .buy-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:28px;}
+  .buy-note{text-align:center;color:var(--muted);font-size:.9rem;margin-top:16px;}
+
+  /* faq */
+  .faq-list{max-width:820px;margin:0 auto;display:grid;gap:14px;}
+  details.faq{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px;
+  }
+  details.faq summary{cursor:pointer;font-weight:700;color:var(--navy);}
+  details.faq p{margin:10px 0 0;color:var(--ink);font-size:.95rem;}
+
+  /* support */
+  .support-card{max-width:820px;margin:0 auto;text-align:center;}
+  .support-card p{margin:0 0 14px;}
+  .support-links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+
+  /* footer */
+  footer{
+    margin-top:72px;background:var(--navy);color:#EDE6D6;
+    border-radius:36px 36px 0 0;padding:44px 0 34px;
+  }
+  footer .f-brand{font-size:1.1rem;font-weight:700;color:#fff;}
+  footer nav{margin:14px 0 20px;}
+  footer nav a{color:#EDE6D6;}
+  footer nav a:hover{color:var(--gold);}
+  footer .copy{font-size:.82rem;color:#A99F8A;}
+
+  @media (max-width:860px){
+    .hero-in{grid-template-columns:1fr;padding:42px 0 48px;}
+    .hero h1{font-size:2rem;}
+    .trust-grid,.scope-grid{grid-template-columns:1fr;}
+    .points-grid{grid-template-columns:1fr;}
+    .screens-grid{grid-template-columns:repeat(2,1fr);}
+    .steps{grid-template-columns:1fr 1fr;}
+    .teaser{flex-direction:column;text-align:center;}
+    .teaser a{margin-left:0;}
+    .game-frame iframe{height:520px;}
+  }
+  @media (max-width:520px){
+    .steps{grid-template-columns:1fr;}
+    .screens-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap header-in">
+    <div class="brand"><small>DRONE EIYU RISE</small>ドローン飛行日誌 FLIGHT LOG</div>
+    <nav>
+      <a href="#free">無料の範囲</a>
+      <a href="#screens">アプリ画面</a>
+      <a href="#price">料金</a>
+      <a href="#buy">購入の流れ</a>
+      <a href="#faq">よくある質問</a>
+    </nav>
+    <a class="btn btn-primary btn-small" href="https://eikichi1303-web.github.io/drone-diary-step2/" target="_blank" rel="noopener">アプリを開く</a>
+  </div>
+</header>
+
+<!-- ================= hero ================= -->
+<div class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <span class="eyebrow">ドローンの飛行日誌アプリ</span>
+      <h1>飛行日誌の面倒を、<br>ひとつに。</h1>
+      <p class="sub">機体も、記録も、不具合も、総飛行時間も。見やすく、迷わず、電波のない現場でも。</p>
+      <ul class="points">
+        <li>飛行記録とバックアップは、機体の数にかかわらず無料</li>
+        <li>1機目は記録と様式PDF出力が無料</li>
+        <li>有料機能は買い切り1,980円（税込）、月額料金なし</li>
+      </ul>
+      <div class="cta-row">
+        <a class="btn btn-gold" href="https://eikichi1303-web.github.io/drone-diary-step2/" target="_blank" rel="noopener">無料でアプリを開く</a>
+        <a class="btn btn-ghost" style="color:#fff;border-color:#fff;" href="#buy">料金と購入の流れ</a>
+      </div>
+      <p class="price-note">ブラウザでそのまま使えます。まずは無料の範囲でお試しください。</p>
+    </div>
+    <figure>
+      <div class="phone-frame">
+        <div class="screen">
+          <img src="images/screen-hero.png" alt="ドローン飛行日誌 FLIGHT LOG のトップ画面">
+        </div>
+      </div>
+      <figcaption>アプリのトップ画面</figcaption>
+    </figure>
+  </div>
+</div>
+
+<!-- ================= game teaser ================= -->
+<section style="padding-top:44px;">
+  <div class="wrap">
+    <div class="teaser">
+      <div class="icon">✈</div>
+      <div>
+        <h3>ちょっと寄り道、管制ミニゲーム</h3>
+        <p>空の交通整理をのぞける、ブラウザで遊べる小さなゲームを用意しました。無料・登録不要です。</p>
+      </div>
+      <a class="btn btn-ghost btn-small" href="#game">ゲームへ進む</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= trust ================= -->
+<section id="about">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">ABOUT</span>
+      <h2>つくっているのは、こんな会社です</h2>
+    </div>
+    <div class="trust-grid">
+      <div class="card">
+        <h3>DroneEikyuRise合同会社</h3>
+        <p>静岡県浜松市の、ドローンに関わる事業を行う会社です。「ドローン飛行日誌 FLIGHT LOG」は、当社が販売する飛行日誌アプリです。</p>
+        <p>記録そのものにお金をいただくのではなく、記録にかかる手間を減らすことにお値段をつけています。だから、飛行記録とバックアップは機体の数にかかわらず無料です。</p>
+      </div>
+      <div class="card">
+        <h3>航空管制官が監修</h3>
+        <p>本アプリは、航空管制官が監修しています。空の現場を知る立場から、飛行日誌の項目や使い勝手を確認しています。</p>
+        <p>様式の項目は、無人航空機の飛行日誌の取扱要領の記載事項に対応した項目で設計しています。</p>
+        <p class="note-small">※本アプリは国土交通省の公認・認定を受けたものではありません。記録内容の確認と、法令に基づく記載・保管は、利用者ご自身でお願いいたします。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= free scope ================= -->
+<section id="free">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">FREE / PAID</span>
+      <h2>まずは無料で、1機目から</h2>
+      <p>無料の範囲は「1機目は記録と様式PDF出力が無料」です。</p>
+    </div>
+    <div class="scope-grid">
+      <div class="card scope-card scope-free">
+        <h3>無料<span class="badge badge-free">登録不要</span></h3>
+        <div class="price">0円</div>
+        <ul>
+          <li>飛行記録の作成・管理（機体の数に制限なし）</li>
+          <li>不具合・点検・整備の記録</li>
+          <li>バックアップと復元</li>
+          <li>様式PDF出力（1機目）</li>
+        </ul>
+      </div>
+      <div class="card scope-card scope-paid">
+        <h3>有料ライセンス<span class="badge badge-paid">買い切り</span></h3>
+        <div class="price">1,980円 <span>（税込）</span></div>
+        <ul>
+          <li>様式PDF出力（2機目以降）</li>
+          <li>一括出力</li>
+          <li>集計レポート</li>
+          <li>全機体の記録一覧（横断表示）</li>
+        </ul>
+      </div>
+    </div>
+    <p class="scope-note">2機目の機体を登録するときにも、様式PDF出力が有料の対象になることをアプリ内でお知らせします。<br>
+    機体を買い換えた場合はご連絡ください。買い換えのご申告で、無料のライセンスを発行します。</p>
+  </div>
+</section>
+
+<!-- ================= game ================= -->
+<section id="game">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">MINI GAME</span>
+      <h2>管制ミニゲームで、ひと休み</h2>
+      <p>公開されている資料をもとに作った、娯楽用のミニゲームです。実際の管制業務とは関係ありません。</p>
+    </div>
+    <div class="game-frame">
+      <iframe src="game.html" title="管制ミニゲーム" loading="lazy"></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- ================= points ================= -->
+<section id="points">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">POINTS</span>
+      <h2>手間が減る、3つのポイント</h2>
+      <p>有料ライセンスで使える機能です。</p>
+    </div>
+    <div class="points-grid">
+      <div class="card point-card">
+        <div class="num">1</div>
+        <h3>集計が、その場で終わる<span class="badge badge-paid">有料機能</span></h3>
+        <p>集計レポートで、機体ごと・操縦者ごとの飛行時間・飛行回数・飛行日数を、期間を指定して確認できます。総飛行時間の集計に、電卓はいりません。</p>
+      </div>
+      <div class="card point-card">
+        <div class="num">2</div>
+        <h3>機体が増えても、迷わない<span class="badge badge-paid">有料機能</span></h3>
+        <p>全機体の記録一覧で、複数機体の記録をまとめて横断表示。機体ごとにアプリを行き来しなくても、全体をひと目で見渡せます。</p>
+      </div>
+      <div class="card point-card">
+        <div class="num">3</div>
+        <h3>様式PDFを、まとめて出力<span class="badge badge-paid">有料機能</span></h3>
+        <p>一括出力で、複数機体の様式PDFをまとめて書き出せます。2機目以降の様式PDF出力も、有料ライセンスで使えるようになります。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= screens ================= -->
+<section id="screens">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">SCREENS</span>
+      <h2>アプリの画面</h2>
+      <p>見た目はシンプルに、中身はしっかり。使う頻度の高いものから手の届く場所に置いています。</p>
+    </div>
+    <div class="screens-grid">
+      <figure class="screen-card">
+        <div class="imgbox"><img src="images/screen-records.png" alt="飛行記録の一覧画面"></div>
+        <figcaption><strong>飛行記録</strong>記録の作成と一覧は全機体無料です。</figcaption>
+      </figure>
+      <figure class="screen-card">
+        <div class="imgbox"><img src="images/screen-pdf.png" alt="様式PDFの出力画面"></div>
+        <figcaption><strong>様式PDF出力</strong>1機目は無料、2機目以降は有料ライセンスで。</figcaption>
+      </figure>
+      <figure class="screen-card">
+        <div class="imgbox"><img src="images/screen-report.png" alt="集計レポートの画面"></div>
+        <figcaption><strong>集計レポート</strong>期間ごとの飛行時間・回数・日数を集計。（有料機能）</figcaption>
+      </figure>
+      <figure class="screen-card">
+        <div class="imgbox"><img src="images/screen-all.png" alt="全機体の記録一覧の画面"></div>
+        <figcaption><strong>全機体の記録一覧</strong>複数機体の記録を横断して表示。（有料機能）</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= price ================= -->
+<section id="price">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">PRICE</span>
+      <h2>料金</h2>
+      <p>無料と有料の境目は、表のとおりです。</p>
+    </div>
+    <table class="price-table">
+      <thead>
+        <tr><th>できること</th><th class="c">無料</th><th class="c">有料ライセンス</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>飛行記録の作成・管理（全機体）</td><td class="c yes">○</td><td class="c yes">○</td></tr>
+        <tr><td>不具合・点検・整備の記録</td><td class="c yes">○</td><td class="c yes">○</td></tr>
+        <tr><td>バックアップと復元</td><td class="c yes">○</td><td class="c yes">○</td></tr>
+        <tr><td>様式PDF出力（1機目）</td><td class="c yes">○</td><td class="c yes">○</td></tr>
+        <tr><td>様式PDF出力（2機目以降）</td><td class="c no">―</td><td class="c yes">○</td></tr>
+        <tr><td>一括出力</td><td class="c no">―</td><td class="c yes">○</td></tr>
+        <tr><td>集計レポート</td><td class="c no">―</td><td class="c yes">○</td></tr>
+        <tr><td>全機体の記録一覧（横断表示）</td><td class="c no">―</td><td class="c yes">○</td></tr>
+      </tbody>
+    </table>
+    <div class="price-box">
+      <div class="amount">買い切り 1,980円 <span>（税込）</span></div>
+      <p>月額料金はありません。銀行振込の手数料は、お客様のご負担となります。<br>
+      購入者ご本人の端末であれば、複数台（iPhoneとAndroidの併用など）でも使えます。機種変更後もそのまま使えます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= buy flow ================= -->
+<section id="buy">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">HOW TO BUY</span>
+      <h2>購入の流れ</h2>
+      <p>申込みはLINEかメールで。むずかしい手続きはありません。</p>
+    </div>
+    <div class="steps">
+      <div class="card step-card">
+        <span class="step-num">STEP 1</span>
+        <h3>申込み</h3>
+        <p>LINEまたはメールで「購入希望」とご連絡ください。折り返し、振込先口座をご案内します。</p>
+      </div>
+      <div class="card step-card">
+        <span class="step-num">STEP 2</span>
+        <h3>お振込み</h3>
+        <p>ご案内した口座へ、申込みから7日以内にお振込みください。過ぎた場合は、申込み取消し扱いとなります。</p>
+      </div>
+      <div class="card step-card">
+        <span class="step-num">STEP 3</span>
+        <h3>キーの送付</h3>
+        <p>入金確認後、ライセンスキーを申込みと同じ窓口（LINEまたはメール）でお送りします。入金確認後、翌日までを目安。申込みが重なった場合は数日いただく場合があります。</p>
+      </div>
+      <div class="card step-card">
+        <span class="step-num">STEP 4</span>
+        <h3>使えるようになります</h3>
+        <p>届いたキーをアプリに入力すると、有料機能が使えるようになります。</p>
+      </div>
+    </div>
+    <div class="buy-actions">
+      <a class="btn btn-gold" href="https://line.me/ti/p/sQxb4eDyaB" target="_blank" rel="noopener">LINEで申し込む</a>
+      <a class="btn btn-ghost" href="mailto:eikyurise2024@gmail.com?subject=%E3%83%89%E3%83%AD%E3%83%BC%E3%83%B3%E9%A3%9B%E8%A1%8C%E6%97%A5%E8%AA%8C%20FLIGHT%20LOG%E3%80%80%E8%B3%BC%E5%85%A5%E5%B8%8C%E6%9C%9B">メールで申し込む</a>
+    </div>
+    <p class="buy-note">キー送付前までキャンセルできます。キー送付後は原則として返金できません（不具合の場合の扱いは<a href="tokusho.html">特定商取引法に基づく表記</a>をご覧ください）。</p>
+  </div>
+</section>
+
+<!-- ================= faq ================= -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">FAQ</span>
+      <h2>よくある質問</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq">
+        <summary>無料でどこまで使えますか？</summary>
+        <p>飛行記録の作成・管理とバックアップは、機体の数にかかわらず無料です。様式PDF出力は1機目まで無料です。有料ライセンスで、2機目以降の様式PDF出力・一括出力・集計レポート・全機体の記録一覧が使えるようになります。</p>
+      </details>
+      <details class="faq">
+        <summary>支払い方法を教えてください。</summary>
+        <p>銀行振込のみです。申込み（LINEまたはメール）のあとに振込先口座をご案内します。申込みから7日以内にお振込みください。振込手数料はお客様のご負担となります。</p>
+      </details>
+      <details class="faq">
+        <summary>ライセンスキーはいつ届きますか？</summary>
+        <p>入金確認後、翌日までを目安にお送りします。申込みが重なった場合は数日いただく場合があります。キーは、申込みと同じ窓口（LINEまたはメール）でお送りします。</p>
+      </details>
+      <details class="faq">
+        <summary>スマホを買い換えたら、キーはどうなりますか？</summary>
+        <p>購入者ご本人の端末であれば、複数台でも使えます（iPhoneとAndroidの併用も可）。機種変更後も、同じキーをそのまま使えます。</p>
+      </details>
+      <details class="faq">
+        <summary>機体を買い換えたら、また買うのですか？</summary>
+        <p>機体を買い換えた場合はご連絡ください。買い換えのご申告で、無料のライセンスを発行します。</p>
+      </details>
+      <details class="faq">
+        <summary>ライセンスキーをなくしてしまいました。</summary>
+        <p>申込みのときと同じLINEアカウント、または同じメールアドレスからご連絡ください。本人確認のうえ、キーを再発行します。</p>
+      </details>
+      <details class="faq">
+        <summary>記録したデータはどこに保存されますか？</summary>
+        <p>記録はお使いの端末に保存されます。機種変更や万一のときに備えて、バックアップ機能で記録を書き出しておくことをおすすめします。</p>
+      </details>
+      <details class="faq">
+        <summary>返金はできますか？</summary>
+        <p>キー送付前までキャンセルできます。キー送付後は原則として返金できません。ただし、アプリの不具合で使用不能となり、修正による対応もできない場合は返金いたします。詳しくは<a href="tokusho.html">特定商取引法に基づく表記</a>をご覧ください。</p>
+      </details>
+      <details class="faq">
+        <summary>制度や様式が変わったらどうなりますか？</summary>
+        <p>制度の改正への対応時期や内容は、お約束できません。最新の取扱要領は、国土交通省の公表資料をご確認ください。</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= support ================= -->
+<section id="support">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag">SUPPORT</span>
+      <h2>お問い合わせ</h2>
+    </div>
+    <div class="card support-card">
+      <p>使い方のご質問と不具合のご連絡は、LINEまたはメールで受け付けます。</p>
+      <p>お問い合わせへの対応は、平日18:00以降および土日祝日となります。内容によっては、返信までお時間をいただく場合があります。</p>
+      <div class="support-links">
+        <a class="btn btn-gold btn-small" href="https://line.me/ti/p/sQxb4eDyaB" target="_blank" rel="noopener">LINEで問い合わせる</a>
+        <a class="btn btn-ghost btn-small" href="mailto:eikyurise2024@gmail.com">メールで問い合わせる</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= footer ================= -->
+<footer>
+  <div class="wrap">
+    <div class="f-brand">ドローン飛行日誌 FLIGHT LOG</div>
+    <nav>
+      <a href="https://eikichi1303-web.github.io/drone-diary-step2/" target="_blank" rel="noopener">アプリを開く</a>
+      <a href="https://note.com/droneeikyurise" target="_blank" rel="noopener">note</a>
+      <a href="tokusho.html">特定商取引法に基づく表記</a>
+    </nav>
+    <p class="copy">販売：DroneEikyuRise合同会社<br>© 2026 DroneEikyuRise合同会社</p>
+  </div>
+</footer>
+
+</body>
+</html>
