@@ -1136,19 +1136,31 @@
 
         // sweep
         var sr = sweepAngle * Math.PI / 180;
+        var sweepLineAngle = sr - Math.PI / 2; // canvas角: 0=東, 時計回り
         if (ctx.createConicGradient) {
-          var grad = ctx.createConicGradient(sr - 0.9, view.cx, view.cy);
+          // 残光はスイープ線の直後が最明で、後方約70°で消える
+          var grad = ctx.createConicGradient(sweepLineAngle, view.cx, view.cy);
           grad.addColorStop(0, "rgba(80, 255, 170, 0)");
-          grad.addColorStop(0.22, "rgba(80, 255, 170, 0.10)");
-          grad.addColorStop(0.25, "rgba(80, 255, 170, 0)");
-          grad.addColorStop(1, "rgba(80, 255, 170, 0)");
+          grad.addColorStop(0.806, "rgba(80, 255, 170, 0)");
+          grad.addColorStop(0.93, "rgba(80, 255, 170, 0.07)");
+          grad.addColorStop(1, "rgba(80, 255, 170, 0.16)");
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.moveTo(view.cx, view.cy);
           ctx.arc(view.cx, view.cy, RANGE * view.scale, 0, Math.PI * 2);
           ctx.fill();
+        } else {
+          // createConicGradient非対応環境向け: 扇形を並べて残光を描く
+          for (var fi = 0; fi < 14; fi++) {
+            var fa0 = sweepLineAngle - (70 - fi * 5) * Math.PI / 180;
+            ctx.fillStyle = "rgba(80, 255, 170, " + (0.16 * (fi + 1) / 14).toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.moveTo(view.cx, view.cy);
+            ctx.arc(view.cx, view.cy, RANGE * view.scale, fa0, fa0 + 5 * Math.PI / 180);
+            ctx.fill();
+          }
         }
-        ctx.strokeStyle = "rgba(120, 255, 190, 0.55)";
+        ctx.strokeStyle = "rgba(120, 255, 190, 0.8)";
         ctx.beginPath();
         ctx.moveTo(view.cx, view.cy);
         ctx.lineTo(view.cx + Math.sin(sr) * RANGE * view.scale, view.cy - Math.cos(sr) * RANGE * view.scale);
