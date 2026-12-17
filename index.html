@@ -296,6 +296,25 @@
     .steps{grid-template-columns:1fr;}
     .screens-grid{grid-template-columns:1fr;}
   }
+
+  /* minigame card */
+  .game-card{max-width:820px;margin:8px auto 0;background:linear-gradient(135deg,var(--navy),#0d1f33);border-radius:20px;overflow:hidden;display:flex;align-items:stretch;color:#fff;box-shadow:0 10px 28px rgba(23,43,73,.18);}
+  .game-card img{width:250px;flex:0 0 250px;object-fit:cover;object-position:center;}
+  .game-card-body{padding:26px 30px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;}
+  .game-card .tag{color:var(--gold);}
+  .game-card h3{margin:0;font-size:1.45rem;line-height:1.35;color:#fff;}
+  .game-card p{margin:0;color:#E9E2D2;font-size:.95rem;}
+  .game-card .note{font-size:.78rem;color:#B9C2CF;}
+  @media(max-width:640px){.game-card{flex-direction:column}.game-card img{width:100%;flex:none;height:190px}.game-card-body{padding:20px 22px 24px}}
+
+  /* minigame chip under the hero CTA */
+  .game-chip{display:flex;align-items:center;gap:12px;margin-top:20px;max-width:430px;padding:8px 18px 8px 8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;color:#fff;text-decoration:none;background:rgba(255,255,255,.06);transition:background .15s,transform .15s;}
+  .game-chip:hover{background:rgba(255,255,255,.14);transform:translateY(-1px);}
+  .game-chip img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 46px;border:2px solid rgba(255,255,255,.5);}
+  .game-chip .chip-main{display:block;font-weight:700;font-size:.98rem;line-height:1.3;}
+  .game-chip .chip-sub{display:block;font-size:.78rem;color:#CFC6B2;line-height:1.3;}
+  .game-chip .chip-arrow{margin-left:auto;color:var(--gold);font-weight:800;}
+  @media(max-width:640px){.game-chip{max-width:100%}}
 </style>
 </head>
 <body>
@@ -331,6 +350,15 @@
         <a class="btn btn-ghost" style="color:#fff;border-color:#fff;" href="#buy">料金と購入の流れ</a>
       </div>
       <p class="price-note">ブラウザでそのまま使えます。まずは無料の範囲でお試しください。</p>
+      <!-- minigame chip -->
+      <a class="game-chip" href="https://eikichi1303-web.github.io/der-homepage/game.html">
+        <img src="images/radar.png" alt="">
+        <span>
+          <span class="chip-main">息抜きに、着陸を任せてみる？</span>
+          <span class="chip-sub">管制ミニゲーム（娯楽用・無料・登録不要）</span>
+        </span>
+        <span class="chip-arrow">›</span>
+      </a>
     </div>
     <figure>
       <div class="phone-frame">
@@ -390,6 +418,23 @@
         <h3>ドローンの飛行日誌、何を書けばいい？</h3>
         <p>必要な記録項目と保存期間をわかりやすく解説しています。</p>
         <p><a href="https://note.com/droneeikyurise/n/na22a3e71f55c" target="_blank" rel="noopener">noteで読む</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================= minigame ================= -->
+<section id="minigame" style="padding-top:40px;">
+  <div class="wrap">
+    <div class="game-card">
+      <img src="images/radar.png" alt="管制ミニゲームのレーダー画面">
+      <div class="game-card-body">
+        <span class="tag">MINI GAME ― ちょっと寄り道</span>
+        <h3>全機、無事に着陸させられる？</h3>
+        <p>航空管制官が監修した管制ミニゲーム。無料・登録不要です。</p>
+        <a class="btn btn-gold btn-small" href="https://eikichi1303-web.github.io/der-homepage/game.html">遊んでみる</a>
+        <p class="note">公開されている資料をもとに作った娯楽用です。実際の管制業務とは関係ありません。</p>
       </div>
     </div>
   </div>
@@ -652,8 +697,6 @@
 </section>
 
 
-<!-- ================= game line ================= -->
-<p class="game-line">ちょっと寄り道 ― <a href="game.html">管制ミニゲームでひと休み</a>（無料・登録不要／公開されている資料をもとに作った娯楽用です。実際の管制業務とは関係ありません）</p>
 
 <!-- ================= footer ================= -->
 <footer>
