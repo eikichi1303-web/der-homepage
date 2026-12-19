@@ -339,7 +339,7 @@
     <div>
       <span class="eyebrow">ドローンの飛行日誌アプリ</span>
       <h1>飛行日誌の面倒を、<br>ひとつに。</h1>
-      <p class="sub">機体も、記録も、不具合も、総飛行時間も。見やすく、迷わず、電波のない現場でも。</p>
+      <p class="sub">機体も、記録も、不具合も、総飛行時間も。<br>見やすく、迷わず、電波のない現場でも。</p>
       <ul class="points">
         <li>飛行記録とバックアップは、機体の数にかかわらず無料</li>
         <li>1機目は記録と様式PDF出力が無料</li>
@@ -349,7 +349,7 @@
         <a class="btn btn-gold" href="https://eikichi1303-web.github.io/drone-diary-step2/" target="_blank" rel="noopener">無料でアプリを開く</a>
         <a class="btn btn-ghost" style="color:#fff;border-color:#fff;" href="#buy">料金と購入の流れ</a>
       </div>
-      <p class="price-note">ブラウザでそのまま使えます。まずは無料の範囲でお試しください。</p>
+      <p class="price-note">ブラウザでそのまま使えます。<br>まずは無料の範囲でお試しください。</p>
       <!-- minigame chip -->
       <a class="game-chip" href="https://eikichi1303-web.github.io/der-homepage/game.html">
         <img src="images/radar.png" alt="">
@@ -446,7 +446,7 @@
     <div class="sec-head">
       <span class="tag">FREE / PAID</span>
       <h2>まずは無料で、1機目から</h2>
-      <p>無料の範囲は「1機目は記録と様式PDF出力が無料」です。</p>
+      <p>無料の範囲は<br>「1機目は記録と様式PDF出力が無料」です。</p>
     </div>
     <div class="scope-grid">
       <div class="card scope-card scope-free">
@@ -726,5 +726,50 @@ document.getElementById('copy-buy-template').addEventListener('click', function 
   }
 });
 </script>
+<style>
+/* 2026-12-19 改修：生成り色の紙に薄い罫線、明朝系、余白広め */
+:root{--navy:#40392d;--navy-2:#57503f;--ink:#33302a;--muted:#6f6a5e;--line:#ddd3bd;--bg:#f7f1e1;--card:#fffdf6;--gold:#b08d57;--gold-deep:#8a6d3b}
+body{font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho","Noto Serif JP",serif;background-color:#f7f1e1;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(176,141,87,.13) 31px,rgba(176,141,87,.13) 32px);line-height:2;letter-spacing:.02em}
+h1,h2,h3,.brand,.f-brand,.btn{font-family:inherit}
+.wrap{max-width:1020px;padding:0 28px}
+header{position:sticky;top:0;z-index:50;background:rgba(247,241,225,.96);border-bottom:1px solid var(--line)}
+section{padding:96px 0 24px}
+.hero{background-color:#f7f1e1;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(176,141,87,.18) 31px,rgba(176,141,87,.18) 32px);color:var(--ink);padding:88px 0 96px;border-bottom:1px solid var(--line)}
+.hero h1{color:var(--ink);line-height:1.55;letter-spacing:.04em}
+.hero .sub{color:var(--muted);line-height:2.1}
+.eyebrow{background:transparent;color:var(--gold-deep);border:1px solid var(--gold)}
+.points li{color:var(--ink)}
+.points li::before{background:var(--gold)}
+.hero .btn-ghost{color:var(--ink)!important;border-color:#b7a982!important;background:rgba(255,253,246,.6)}
+.hero .price-note{color:var(--muted)}
+.game-chip{color:var(--ink);border-color:var(--line);background:rgba(255,253,246,.75)}
+.game-chip .chip-sub{color:var(--muted)}
+.phone-frame{background:#fffdf6;border:1px solid var(--line);box-shadow:0 18px 40px rgba(90,74,45,.14);border-radius:28px;padding:10px}
+.hero figure figcaption{color:var(--muted)}
+.btn{border-radius:999px;padding:14px 30px;font-weight:600;letter-spacing:.06em}
+.btn-primary{background:#40392d;color:#f7f1e1}
+.btn-primary:hover{background:#57503f}
+.btn-ghost{border-color:#b7a982;color:var(--ink)}
+.sec-head{margin-bottom:52px}
+.sec-head h2{line-height:1.6;letter-spacing:.04em}
+.sec-head p{line-height:2.1;margin-top:18px}
+.card,.pain-card,.free-card,.faq,.teaser-card{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:none;padding:36px 32px}
+.pain-grid,.one-grid,.free-grid,.teaser-grid{gap:28px}
+.teaser-icon{background:#efe6d0;color:var(--gold-deep);border-radius:50%}
+.price-table th{background:#efe6d0;color:var(--ink)}
+.price-table td,.price-table th{border-color:var(--line);padding:16px 18px;line-height:1.9}
+.badge-paid{background:#efe6d0;color:var(--gold-deep)}
+.price-box{background:#fffdf6;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:none;padding:52px 40px}
+.price-box .price{color:var(--ink)}
+.price-box p{color:var(--muted);line-height:2.1}
+.game-card{background:#fffdf6;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:44px 40px}
+.game-card h3{color:var(--ink)}
+.game-card p{color:var(--muted);line-height:2.1}
+footer{background:#f1e9d6;color:var(--muted);border-top:1px solid var(--line);padding:64px 0 44px}
+footer a{color:var(--muted)}
+.f-brand{color:var(--ink)}
+.faq p{line-height:2.1}
+@media (max-width:860px){header .btn{padding:5px 16px;font-size:.82rem;border-radius:999px;line-height:1.6}header .brand{font-size:1rem}.hero{padding:56px 0 72px}section{padding:72px 0 16px}.wrap{padding:0 22px}.card,.pain-card,.free-card,.faq,.teaser-card{padding:30px 24px}}
+</style>
 </body>
 </html>
