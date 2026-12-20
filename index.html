@@ -240,7 +240,7 @@
 
 
   /* one aircraft */
-  .one-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+  .one-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;} .reading-grid{grid-template-columns:repeat(2,1fr);}
   /* buy template */
   .buy-template{max-width:640px;margin:26px auto 0;background:var(--card);border:1px dashed var(--gold);border-radius:16px;padding:18px 22px;}
   .buy-template p{margin:0 0 10px;font-weight:700;color:var(--navy);}
@@ -403,7 +403,12 @@
       <h2>飛行日誌についての読み物</h2>
       <p>noteで、飛行日誌の書き方や集計の考え方を書いています。</p>
     </div>
-    <div class="one-grid">
+    <div class="one-grid reading-grid">
+      <div class="card point-card">
+        <h3>私の飛行に、飛行日誌は要る？</h3>
+        <p>特定飛行では飛行日誌の作成が義務で、それ以外の飛行でも国土交通省が推奨しています。義務でない飛行でも記録を残す意味を整理しています。</p>
+        <p><a href="https://note.com/droneeikyurise/n/n53e8a210218a" target="_blank" rel="noopener">noteで読む</a></p>
+      </div>
       <div class="card point-card">
         <h3>ドローンの総飛行時間はどう集計する？</h3>
         <p>飛行日誌・様式1／3の書き方とExcelの注意点。機体登録だけでは認証機ではない、という点も含めて整理しています。</p>
