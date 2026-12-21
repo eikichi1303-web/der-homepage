@@ -237,6 +237,21 @@
   .step-card p{margin:0;color:var(--muted);font-size:.92rem;}
   .buy-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:28px;}
   .buy-note{text-align:left;color:var(--muted);font-size:.9rem;margin-top:16px;}
+  /* buy paths: card / bank */
+  .buy-paths{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;}
+  .buy-path{position:relative;}
+  .buy-path .path-badge{display:inline-block;background:var(--gold);color:var(--navy);font-weight:800;border-radius:999px;padding:2px 14px;font-size:.82rem;margin-bottom:10px;}
+  .buy-path h3{color:var(--navy);margin:0 0 4px;font-size:1.15rem;}
+  .buy-path .path-price{font-size:1.6rem;font-weight:800;color:var(--navy);margin:0 0 10px;}
+  .buy-path .path-price span{font-size:.9rem;font-weight:400;color:var(--muted);}
+  .buy-path ol{margin:0 0 6px;padding-left:1.4em;color:var(--muted);font-size:.94rem;}
+  .buy-path ol li{margin-bottom:6px;}
+  .buy-path .path-note{color:var(--muted);font-size:.88rem;margin:12px 0 0;}
+  .buy-path .buy-actions{justify-content:flex-start;margin-top:18px;}
+  .btn-card{display:block;text-align:center;font-size:1.05rem;padding:16px 20px;line-height:1.4;}
+  .btn-card span{display:block;font-size:.9rem;font-weight:700;}
+  .buy-path .buy-template{margin:18px 0 0;max-width:none;}
+  @media (max-width:860px){.buy-paths{grid-template-columns:1fr;}}
 
 
   /* one aircraft */
@@ -601,7 +616,7 @@
     </table>
     <div class="price-box">
       <div class="amount"><span class="label">買い切り</span>1,980円 <span>（税込）</span></div>
-      <p>月額料金はありません。銀行振込の手数料は、お客様のご負担となります。<br>
+      <p>月額料金はありません。お支払いはクレジットカードまたは銀行振込です（銀行振込の手数料は、お客様のご負担となります）。<br>
       購入者ご本人の端末であれば、複数台（iPhoneとAndroidの併用など）でも使えます。機種変更後もそのまま使えます。</p>
     </div>
   </div>
@@ -613,27 +628,33 @@
     <div class="sec-head">
       <span class="tag">HOW TO BUY</span>
       <h2>購入の流れ</h2>
-      <p>申込みはLINEかメールで。むずかしい手続きはありません。</p>
+      <p>お支払いは、クレジットカードと銀行振込のどちらかをお選びください。どちらか一方で大丈夫です。</p>
     </div>
-    <div class="steps">
-      <div class="card step-card">
-        <span class="step-num">STEP 1</span>
-        <h3>送る</h3>
-        <p>下の申込み文をコピーして、LINEかメールで送るだけです。折り返し、振込先口座をご案内します。</p>
+    <div class="buy-paths">
+      <div class="card buy-path">
+        <span class="path-badge">申込み不要・そのまま決済</span>
+        <h3>クレジットカードで購入</h3>
+        <p class="path-price">1,980円 <span>税込・買い切り</span></p>
+        <ol>
+          <li>下のボタンから決済画面へ進む</li>
+          <li>メールアドレスとカード情報を入力する</li>
+          <li>入金確認後、翌日までを目安に、そのメールアドレスへライセンスキーを送ります</li>
+        </ol>
+        <a class="btn btn-gold btn-card" href="https://buy.stripe.com/14AbIT6madev1Dk4Ym9AA00" target="_blank" rel="noopener">カードで購入する<span>1,980円・税込</span></a>
+        <p class="path-note">※入力したメールアドレスがキーの送付先になります。入力間違いのないようご確認ください。<br>
+        ※決済はStripeの画面で行われます。当社がカード情報をお預かりすることはありません。</p>
       </div>
-      <div class="card step-card">
-        <span class="step-num">STEP 2</span>
-        <h3>振り込む</h3>
-        <p>ご案内した口座へ1,980円（税込）をお振込みください。銀行振込の手数料は、お客様のご負担となります。</p>
-      </div>
-      <div class="card step-card">
-        <span class="step-num">STEP 3</span>
-        <h3>キーを入れる</h3>
-        <p>入金確認後、翌日までを目安にライセンスキーを申込みと同じ窓口（LINEまたはメール）でお送りします。届いたキーをアプリに入力すると、有料機能が使えるようになります。申込みが重なった場合は数日いただく場合があります。</p>
-      </div>
-    </div>
+      <div class="card buy-path">
+        <span class="path-badge">LINEかメールで申込み</span>
+        <h3>銀行振込で購入</h3>
+        <p class="path-price">1,980円 <span>税込・買い切り</span></p>
+        <ol>
+          <li>下の申込み文をコピーして、LINEかメールで送る（折り返し、振込先口座をご案内します）</li>
+          <li>ご案内した口座へ、申込みから7日以内に1,980円（税込）をお振込みください</li>
+          <li>入金確認後、翌日までを目安に、申込みと同じ窓口（LINEまたはメール）へライセンスキーを送ります</li>
+        </ol>
     <div class="buy-template">
-      <p>申込み文（コピーして送るだけ）</p>
+      <p>銀行振込の申込み文（コピーして送るだけ）</p>
       <pre id="buy-template-text">購入希望です。
 お名前：
 ご連絡先（LINE／メール）：</pre>
@@ -643,7 +664,11 @@
       <a class="btn btn-gold" href="https://line.me/ti/p/sQxb4eDyaB" target="_blank" rel="noopener">LINEで申し込む</a>
       <a class="btn btn-ghost" href="mailto:eikyurise2024@gmail.com?subject=%E3%83%89%E3%83%AD%E3%83%BC%E3%83%B3%E9%A3%9B%E8%A1%8C%E6%97%A5%E8%AA%8C%20FLIGHT%20LOG%E3%80%80%E8%B3%BC%E5%85%A5%E5%B8%8C%E6%9C%9B&body=%E8%B3%BC%E5%85%A5%E5%B8%8C%E6%9C%9B%E3%81%A7%E3%81%99%E3%80%82%0A%E3%81%8A%E5%90%8D%E5%89%8D%EF%BC%9A%0A%E3%81%94%E9%80%A3%E7%B5%A1%E5%85%88%EF%BC%88LINE%EF%BC%8F%E3%83%A1%E3%83%BC%E3%83%AB%EF%BC%89%EF%BC%9A">メールで申し込む</a>
     </div>
-    <p class="buy-note">キー送付前までキャンセルできます。キー送付後は原則として返金できません（不具合の場合の扱いは<a href="tokusho.html">特定商取引法に基づく表記</a>をご覧ください）。</p>
+        <p class="path-note">銀行振込の手数料は、お客様のご負担となります。</p>
+      </div>
+    </div>
+    <p class="buy-note"><strong>クレジットカードと銀行振込の両方でお支払いにならないようご注意ください。</strong>届いたキーをアプリに入力すると、有料機能が使えるようになります。申込みが重なった場合は、キー送付まで数日いただく場合があります。<br>
+    キー送付前までキャンセルできます。キー送付後は原則として返金できません（不具合の場合の扱いは<a href="tokusho.html">特定商取引法に基づく表記</a>をご覧ください）。</p>
   </div>
 </section>
 
@@ -665,11 +690,11 @@
       </details>
       <details class="faq">
         <summary>支払い方法を教えてください。</summary>
-        <p>銀行振込のみです。申込み（LINEまたはメール）のあとに振込先口座をご案内します。申込みから7日以内にお振込みください。振込手数料はお客様のご負担となります。</p>
+        <p>クレジットカードと銀行振込のどちらかをお選びいただけます。クレジットカードは、購入の流れにある「カードで購入する」ボタンからそのまま決済できます（申込みは不要です）。銀行振込は、申込み（LINEまたはメール）のあとに振込先口座をご案内します。申込みから7日以内にお振込みください。振込手数料はお客様のご負担となります。</p>
       </details>
       <details class="faq">
         <summary>ライセンスキーはいつ届きますか？</summary>
-        <p>入金確認後、翌日までを目安にお送りします。申込みが重なった場合は数日いただく場合があります。キーは、申込みと同じ窓口（LINEまたはメール）でお送りします。</p>
+        <p>入金確認後、翌日までを目安にお送りします。申込みが重なった場合は数日いただく場合があります。キーの送付先は、クレジットカードの場合は決済画面で入力したメールアドレス、銀行振込の場合は申込みと同じ窓口（LINEまたはメール）です。</p>
       </details>
       <details class="faq">
         <summary>スマホを買い換えたら、キーはどうなりますか？</summary>
@@ -681,7 +706,7 @@
       </details>
       <details class="faq">
         <summary>ライセンスキーをなくしてしまいました。</summary>
-        <p>申込みのときと同じLINEアカウント、または同じメールアドレスからご連絡ください。本人確認のうえ、キーを再発行します。</p>
+        <p>申込みのときと同じLINEアカウント、または同じメールアドレス（クレジットカードの場合は決済画面で入力したメールアドレス）からご連絡ください。本人確認のうえ、キーを再発行します。</p>
       </details>
       <details class="faq">
         <summary>記録したデータはどこに保存されますか？</summary>
